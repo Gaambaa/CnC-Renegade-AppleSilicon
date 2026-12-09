@@ -485,13 +485,14 @@ void Hook_Show(HWND hwnd, void *pw, int cmd) {
   }
 }
 
-// Debugging aid: REBEL_AUTOCLICK="<frame>:<x>,<y>;<frame>:key=<SDL key name>;..." clicks at
-// game coordinates, or taps a key, once that many frames have been presented.
+// Debugging aid: REBEL_AUTOCLICK="<frame>:<x>,<y>;<frame>:key=<SDL key name>;<frame>:text=<chars>"
+// clicks at game coordinates, taps a key, or types text, once that many frames have been presented.
 void Run_Autoclick() {
   struct Action {
     unsigned frame;
     int x = -1, y = -1;
     SDL_Scancode key = SDL_SCANCODE_UNKNOWN;
+    std::string text;
     int stage = 0; // 0 pending, 1 pressed, 2 done
   };
   static std::vector<Action> actions;
@@ -510,7 +511,10 @@ void Run_Autoclick() {
       if (colon == std::string::npos) continue;
       a.frame = (unsigned)std::atoi(item.c_str());
       std::string what = item.substr(colon + 1);
-      if (what.rfind("key=", 0) == 0) {
+      if (what.rfind("text=", 0) == 0) {
+        a.text = what.substr(5);
+        if (a.text.empty()) continue;
+      } else if (what.rfind("key=", 0) == 0) {
         a.key = SDL_GetScancodeFromName(what.c_str() + 4);
         if (a.key == SDL_SCANCODE_UNKNOWN) continue;
       } else if (std::sscanf(what.c_str(), "%d,%d", &a.x, &a.y) != 2) {
@@ -527,7 +531,14 @@ void Run_Autoclick() {
     if (a.stage == 2 || Rebel_Presented_Frames < a.frame + (a.stage ? 3u : 0u)) continue;
     const bool down = a.stage == 0;
     SDL_Event e = {};
-    if (a.key != SDL_SCANCODE_UNKNOWN) {
+    if (!a.text.empty()) {
+      if (down) {
+        e.type = SDL_EVENT_TEXT_INPUT;
+        e.text.windowID = id;
+        e.text.text = a.text.c_str(); // lives as long as the static action list
+        SDL_PushEvent(&e);
+      }
+    } else if (a.key != SDL_SCANCODE_UNKNOWN) {
       e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
       e.key.windowID = id;
       e.key.scancode = a.key;
