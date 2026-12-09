@@ -34,6 +34,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "SoundSceneObj.h"
+#include "staticmutex.h"
 #include "camera.h"
 #include "rendobj.h"
 #include "persistfactory.h"
@@ -50,7 +51,7 @@ enum { VARID_ATTACHED_OBJ = 0x01, VARID_ATTACHED_BONE, VARID_USER_DATA, VARID_US
 //////////////////////////////////////////////////////////////////////////////////
 DynamicVectorClass<SoundSceneObjClass *> SoundSceneObjClass::m_GlobalSoundList;
 uint32 SoundSceneObjClass::m_NextAvailableID = SOUND_OBJ_START_ID;
-std::recursive_mutex SoundSceneObjClass::m_IDListMutex;
+StaticRecursiveMutex SoundSceneObjClass::m_IDListMutex;
 
 //////////////////////////////////////////////////////////////////////////////////
 //	Mutex managment

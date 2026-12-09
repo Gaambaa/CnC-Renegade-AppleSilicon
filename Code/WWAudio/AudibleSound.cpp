@@ -700,7 +700,7 @@ void AudibleSoundClass::Initialize_Miles_Handle() {
     //
     // Associate this object instance with the handle
     //
-    m_SoundHandle->Set_Sample_User_Data(INFO_OBJECT_PTR, (S32)this);
+    m_SoundHandle->Set_Sample_User_Data(INFO_OBJECT_PTR, (intptr_t)this);
   }
 }
 
@@ -1716,7 +1716,7 @@ bool AudibleSoundClass::Load(ChunkLoadClass &cload) {
 
         case VARID_THIS_PTR: {
           AudibleSoundClass *old_ptr = nullptr;
-          cload.Read(&old_ptr, sizeof(old_ptr));
+          Chunk_Read_Var(cload, old_ptr);
           SaveLoadSystemClass::Register_Pointer(old_ptr, this);
         } break;
         }

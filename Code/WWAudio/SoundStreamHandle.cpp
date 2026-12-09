@@ -231,7 +231,7 @@ void SoundStreamHandleClass::Get_Sample_MS_Position(S32 *len, S32 *pos) {
 //	Set_Sample_User_Data
 //
 //////////////////////////////////////////////////////////////////////
-void SoundStreamHandleClass::Set_Sample_User_Data(S32 i, U32 val) {
+void SoundStreamHandleClass::Set_Sample_User_Data(S32 i, intptr_t val) {
   if (SampleHandle != (HSAMPLE)INVALID_MILES_HANDLE) {
     ::AIL_set_sample_user_data(SampleHandle, i, val);
   }
@@ -242,8 +242,8 @@ void SoundStreamHandleClass::Set_Sample_User_Data(S32 i, U32 val) {
 //	Get_Sample_User_Data
 //
 //////////////////////////////////////////////////////////////////////
-U32 SoundStreamHandleClass::Get_Sample_User_Data(S32 i) {
-  U32 retval = 0;
+intptr_t SoundStreamHandleClass::Get_Sample_User_Data(S32 i) {
+  intptr_t retval = 0;
 
   if (SampleHandle != (HSAMPLE)INVALID_MILES_HANDLE) {
     retval = ::AIL_sample_user_data(SampleHandle, i);
@@ -283,4 +283,4 @@ void SoundStreamHandleClass::Set_Sample_Playback_Rate(S32 rate) {
 //	Set_Miles_Handle
 //
 //////////////////////////////////////////////////////////////////////
-void SoundStreamHandleClass::Set_Miles_Handle(uint32 handle) { SampleHandle = (HSAMPLE)handle; }
+void SoundStreamHandleClass::Set_Miles_Handle(uintptr_t handle) { SampleHandle = (HSAMPLE)handle; }

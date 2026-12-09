@@ -32,6 +32,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <process.h>
+#include "staticmutex.h"
 
 #include "Threads.h"
 #include "refcount.h"
@@ -42,10 +43,10 @@
 //	Static member initialization
 ///////////////////////////////////////////////////////////////////////////////////////////
 WWAudioThreadsClass::DELAYED_RELEASE_INFO *WWAudioThreadsClass::m_ReleaseListHead = nullptr;
-std::recursive_mutex WWAudioThreadsClass::m_ListMutex;
+StaticRecursiveMutex WWAudioThreadsClass::m_ListMutex;
 HANDLE WWAudioThreadsClass::m_hDelayedReleaseThread = (HANDLE)-1;
 HANDLE WWAudioThreadsClass::m_hDelayedReleaseEvent = (HANDLE)-1;
-std::recursive_mutex WWAudioThreadsClass::m_CriticalSection;
+StaticRecursiveMutex WWAudioThreadsClass::m_CriticalSection;
 bool WWAudioThreadsClass::m_IsFlushing = false;
 
 ///////////////////////////////////////////////////////////////////////////////////////////

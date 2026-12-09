@@ -34,6 +34,7 @@
 #pragma once
 
 #include <mutex>
+#include "staticmutex.h"
 
 #include <windows.h>
 
@@ -93,8 +94,8 @@ private:
   //////////////////////////////////////////////////////////////////////
   static HANDLE m_hDelayedReleaseThread;
   static HANDLE m_hDelayedReleaseEvent;
-  static std::recursive_mutex m_CriticalSection;
+  static StaticRecursiveMutex m_CriticalSection;
   static DELAYED_RELEASE_INFO *m_ReleaseListHead;
-  static std::recursive_mutex m_ListMutex;
+  static StaticRecursiveMutex m_ListMutex;
   static bool m_IsFlushing;
 };

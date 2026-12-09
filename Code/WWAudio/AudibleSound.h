@@ -60,7 +60,7 @@ class SoundHandleClass;
 //
 //	Typedefs
 //
-typedef unsigned long MILES_HANDLE;
+typedef uintptr_t MILES_HANDLE;
 
 typedef enum { INFO_OBJECT_PTR = 0, INFO_MAX } HANDLE_USER_INDEX;
 

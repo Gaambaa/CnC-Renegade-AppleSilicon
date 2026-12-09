@@ -68,7 +68,7 @@ void Listener3DClass::Initialize_Miles_Handle() {
     ::AIL_set_3D_orientation(m_SoundHandle->Get_H3DSAMPLE(), 0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 0.0F);
 
     // Associate this object instance with the handle
-    m_SoundHandle->Set_Sample_User_Data(INFO_OBJECT_PTR, (S32)this);
+    m_SoundHandle->Set_Sample_User_Data(INFO_OBJECT_PTR, (intptr_t)this);
   }
 }
 

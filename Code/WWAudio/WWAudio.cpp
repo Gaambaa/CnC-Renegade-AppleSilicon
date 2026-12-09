@@ -60,7 +60,7 @@
 #include "Ini.h"
 
 #ifdef G_CODE_BASE
-#include "..\wwlib\argv.h"
+#include "../wwlib/argv.h"
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -607,6 +607,10 @@ SoundBufferClass *WWAudioClass::Create_Sound_Buffer(FileClass &file, const char 
   //
   bool success = sound_buffer->Load_From_File(file);
   sound_buffer->Set_Filename(string_id);
+  if (!success) {
+    WWDEBUG_SAY(("WWAudio: Unable to load sound '%s' (file '%s', %d bytes).\r\n", string_id ? string_id : "",
+                 file.File_Name(), file.Size()));
+  }
   WWASSERT(success);
 
   // If we were successful in creating the sound buffer, then
@@ -2672,7 +2676,7 @@ bool WWAudioClass::Save_To_Registry(const char *subkey_name, const std::string &
 //	File_Open_Callback
 //
 ////////////////////////////////////////////////////////////////////////////////////////////
-U32 AILCALLBACK WWAudioClass::File_Open_Callback(char const *filename, U32 *file_handle) {
+U32 AILCALLBACK WWAudioClass::File_Open_Callback(char const *filename, MILES_FILE_HANDLE *file_handle) {
   U32 retval = false;
 
   if (Get_Instance() != nullptr) {
@@ -2682,7 +2686,7 @@ U32 AILCALLBACK WWAudioClass::File_Open_Callback(char const *filename, U32 *file
     //
     FileClass *file = Get_Instance()->Get_File(filename);
     if (file != nullptr && file->Open()) {
-      (*file_handle) = (U32)file;
+      (*file_handle) = (MILES_FILE_HANDLE)file;
       retval = true;
     }
   }
@@ -2695,7 +2699,7 @@ U32 AILCALLBACK WWAudioClass::File_Open_Callback(char const *filename, U32 *file
 //	File_Close_Callback
 //
 ////////////////////////////////////////////////////////////////////////////////////////////
-void AILCALLBACK WWAudioClass::File_Close_Callback(U32 file_handle) {
+void AILCALLBACK WWAudioClass::File_Close_Callback(MILES_FILE_HANDLE file_handle) {
   if (Get_Instance() != nullptr) {
 
     //
@@ -2713,7 +2717,7 @@ void AILCALLBACK WWAudioClass::File_Close_Callback(U32 file_handle) {
 //	File_Seek_Callback
 //
 ////////////////////////////////////////////////////////////////////////////////////////////
-S32 AILCALLBACK WWAudioClass::File_Seek_Callback(U32 file_handle, S32 offset, U32 type) {
+S32 AILCALLBACK WWAudioClass::File_Seek_Callback(MILES_FILE_HANDLE file_handle, S32 offset, U32 type) {
   S32 retval = 0;
 
   //
@@ -2754,7 +2758,7 @@ S32 AILCALLBACK WWAudioClass::File_Seek_Callback(U32 file_handle, S32 offset, U3
 //	File_Read_Callback
 //
 ////////////////////////////////////////////////////////////////////////////////////////////
-U32 AILCALLBACK WWAudioClass::File_Read_Callback(U32 file_handle, void *buffer, U32 bytes) {
+U32 AILCALLBACK WWAudioClass::File_Read_Callback(MILES_FILE_HANDLE file_handle, void *buffer, U32 bytes) {
   U32 retval = 0;
 
   //

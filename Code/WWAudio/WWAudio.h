@@ -117,6 +117,10 @@ enum { MAX_CACHE_HASH = 256, CACHE_HASH_MASK = 0x000000FF };
 //
 //
 /////////////////////////////////////////////////////////////////////////////////
+#ifndef REBEL_MSS_H
+typedef U32 MILES_FILE_HANDLE; // Miles 6 (32-bit Windows)
+#endif
+
 class WWAudioClass {
 public:
   //////////////////////////////////////////////////////////////////////
@@ -544,10 +548,10 @@ protected:
   //////////////////////////////////////////////////////////////////////
   //	Miles File Callbacks
   //////////////////////////////////////////////////////////////////////
-  static U32 AILCALLBACK File_Open_Callback(char const *filename, U32 *file_handle);
-  static void AILCALLBACK File_Close_Callback(U32 file_handle);
-  static S32 AILCALLBACK File_Seek_Callback(U32 file_handle, S32 offset, U32 type);
-  static U32 AILCALLBACK File_Read_Callback(U32 file_handle, void *buffer, U32 bytes);
+  static U32 AILCALLBACK File_Open_Callback(char const *filename, MILES_FILE_HANDLE *file_handle);
+  static void AILCALLBACK File_Close_Callback(MILES_FILE_HANDLE file_handle);
+  static S32 AILCALLBACK File_Seek_Callback(MILES_FILE_HANDLE file_handle, S32 offset, U32 type);
+  static U32 AILCALLBACK File_Read_Callback(MILES_FILE_HANDLE file_handle, void *buffer, U32 bytes);
 
 private:
   //////////////////////////////////////////////////////////////////////

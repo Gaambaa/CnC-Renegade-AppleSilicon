@@ -36,6 +36,7 @@
 #pragma once
 
 #include <mutex>
+#include "staticmutex.h"
 
 #include "Refcount.h"
 #include "WWAudio.h"
@@ -122,7 +123,7 @@ public:
   //////////////////////////////////////////////////////////////////////
   //	Event handling
   //////////////////////////////////////////////////////////////////////
-  virtual void On_Event(AudioCallbackClass::EVENTS event, uint32 param1 = 0, uint32 param2 = 0);
+  virtual void On_Event(AudioCallbackClass::EVENTS event, uintptr_t param1 = 0, uintptr_t param2 = 0);
   virtual void Register_Callback(AudioCallbackClass::EVENTS events, AudioCallbackClass *callback);
   virtual void Remove_Callback();
 
@@ -214,7 +215,7 @@ protected:
 
   static DynamicVectorClass<SoundSceneObjClass *> m_GlobalSoundList;
   static uint32 m_NextAvailableID;
-  static std::recursive_mutex m_IDListMutex;
+  static StaticRecursiveMutex m_IDListMutex;
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -222,7 +223,7 @@ protected:
 //	On_Event
 //
 //////////////////////////////////////////////////////////////////////////////
-__inline void SoundSceneObjClass::On_Event(AudioCallbackClass::EVENTS event, uint32 param1, uint32 param2) {
+__inline void SoundSceneObjClass::On_Event(AudioCallbackClass::EVENTS event, uintptr_t param1, uintptr_t param2) {
   if ((m_pCallback != nullptr) && (m_RegisteredEvents & event)) {
 
     switch (event) {
