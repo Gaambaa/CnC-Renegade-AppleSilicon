@@ -775,3 +775,26 @@ uint32 ChunkLoadClass::Read(IOQuaternionStruct *q) {
   assert(q != nullptr);
   return Read(q, sizeof(q));
 }
+
+/*
+** Pointer values saved in chunks are 32-bit in the file format (see chunkio.h). On 64-bit
+** targets each saved address is given its own 32-bit number. Entries are never removed: an
+** address reused by a later object keeps its number, which is still unique among live objects.
+*/
+#include <mutex>
+#include <unordered_map>
+
+uint32 Chunk_Pointer_To_File_ID(const void *pointer) {
+  if (pointer == nullptr) return 0;
+  if (sizeof(void *) == sizeof(uint32)) return (uint32)(uintptr_t)pointer;
+  static std::mutex *lock = new std::mutex;
+  static std::unordered_map<const void *, uint32> *ids = new std::unordered_map<const void *, uint32>;
+  static uint32 next_id = 0x10000; // keep clear of small values code may treat specially
+  std::lock_guard<std::mutex> guard(*lock);
+  auto it = ids->find(pointer);
+  if (it != ids->end()) return it->second;
+  uint32 id = next_id;
+  next_id += 4; // stay "aligned" like a real pointer
+  ids->emplace(pointer, id);
+  return id;
+}

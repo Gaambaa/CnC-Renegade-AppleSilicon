@@ -232,6 +232,75 @@ private:
 };
 
 /*
+** Portable chunk I/O.
+**
+** The data files were written by a 32-bit Windows build: pointers (saved so that references
+** can be remapped on load) and long/unsigned long take 4 bytes, and wide strings are UTF-16.
+** The helpers below keep that layout on every platform. On 32-bit Windows they reduce to the
+** original Read/Write of sizeof(var) bytes.
+*/
+#include <type_traits>
+
+// Stable 32-bit stand-in for a pointer value being saved (0 for NULL). Each distinct address
+// gets its own number, so 64-bit addresses never collide after truncation.
+uint32 Chunk_Pointer_To_File_ID(const void *pointer);
+
+template <class T> inline uint32 Chunk_Read_Var(ChunkLoadClass &cload, T &var) {
+  if constexpr (std::is_pointer_v<T> && sizeof(T) != sizeof(uint32)) {
+    uint32 id = 0;
+    uint32 n = cload.Read(&id, sizeof(id));
+    var = reinterpret_cast<T>(static_cast<uintptr_t>(id));
+    return n;
+  } else if constexpr ((std::is_same_v<T, long> || std::is_same_v<T, unsigned long>) && sizeof(T) != 4) {
+    std::conditional_t<std::is_signed_v<T>, sint32, uint32> value = 0;
+    uint32 n = cload.Read(&value, sizeof(value));
+    var = static_cast<T>(value);
+    return n;
+  } else {
+    return cload.Read(&var, sizeof(var));
+  }
+}
+
+template <class T> inline uint32 Chunk_Write_Var(ChunkSaveClass &csave, const T &var) {
+  if constexpr (std::is_pointer_v<T> && sizeof(T) != sizeof(uint32)) {
+    uint32 id = Chunk_Pointer_To_File_ID(reinterpret_cast<const void *>(var));
+    return csave.Write(&id, sizeof(id));
+  } else if constexpr ((std::is_same_v<T, long> || std::is_same_v<T, unsigned long>) && sizeof(T) != 4) {
+    std::conditional_t<std::is_signed_v<T>, sint32, uint32> value = static_cast<decltype(value)>(var);
+    return csave.Write(&value, sizeof(value));
+  } else {
+    return csave.Write(&var, sizeof(var));
+  }
+}
+
+// Wide strings are stored as UTF-16 (2 bytes per character) whatever sizeof(WCHAR) is.
+template <class S> inline void Chunk_Read_Wide_String(ChunkLoadClass &cload, S &var, uint32 bytes) {
+  uint32 count = (bytes + 1) / 2;
+  if constexpr (sizeof(WCHAR) == 2) {
+    cload.Read(var.Get_Buffer(count), bytes);
+  } else {
+    WCHAR *out = var.Get_Buffer(count);
+    for (uint32 i = 0; i < count; ++i) {
+      uint16 c = 0;
+      cload.Read(&c, (i * 2 + 2 <= bytes) ? 2 : bytes - i * 2);
+      out[i] = (WCHAR)c;
+    }
+    if (count) out[count - 1] = 0;
+  }
+}
+
+inline void Chunk_Write_Wide_String(ChunkSaveClass &csave, const WCHAR *text, int length) {
+  if constexpr (sizeof(WCHAR) == 2) {
+    csave.Write(text, (length + 1) * 2);
+  } else {
+    for (int i = 0; i <= length; ++i) {
+      uint16 c = (uint16)text[i];
+      csave.Write(&c, 2);
+    }
+  }
+}
+
+/*
 ** WRITE_WWSTRING_CHUNK	- use this one-line macro to easily create a chunk to save a potentially
 ** long string.  Note:  This macro does NOT create a micro chunk...
 ** Example:
@@ -260,7 +329,7 @@ private:
 #define WRITE_WIDESTRING_CHUNK(csave, id, var)                                                                         \
   {                                                                                                                    \
     csave.Begin_Chunk(id);                                                                                             \
-    csave.Write((const WCHAR *)var, (var.Get_Length() + 1) * 2);                                                       \
+    Chunk_Write_Wide_String(csave, (const WCHAR *)var, var.Get_Length());                                                       \
     csave.End_Chunk();                                                                                                 \
   }
 
@@ -286,7 +355,7 @@ private:
 
 #define READ_WIDESTRING_CHUNK(cload, id, var)                                                                          \
   case (id):                                                                                                           \
-    cload.Read(var.Get_Buffer((cload.Cur_Chunk_Length() + 1) / 2), cload.Cur_Chunk_Length());                          \
+    Chunk_Read_Wide_String(cload, var, cload.Cur_Chunk_Length());                          \
     break;
 
 /*
@@ -303,7 +372,7 @@ private:
 #define WRITE_MICRO_CHUNK(csave, id, var)                                                                              \
   {                                                                                                                    \
     csave.Begin_Micro_Chunk(id);                                                                                       \
-    csave.Write(&var, sizeof(var));                                                                                    \
+    Chunk_Write_Var(csave, var);                                                                                       \
     csave.End_Micro_Chunk();                                                                                           \
   }
 
@@ -332,7 +401,7 @@ private:
 #define WRITE_MICRO_CHUNK_WIDESTRING(csave, id, var)                                                                   \
   {                                                                                                                    \
     csave.Begin_Micro_Chunk(id);                                                                                       \
-    csave.Write((const WCHAR *)var, (var.Get_Length() + 1) * 2);                                                       \
+    Chunk_Write_Wide_String(csave, (const WCHAR *)var, var.Get_Length());                                                       \
     csave.End_Micro_Chunk();                                                                                           \
   }
 
@@ -352,7 +421,7 @@ private:
 */
 #define READ_MICRO_CHUNK(cload, id, var)                                                                               \
   case (id):                                                                                                           \
-    cload.Read(&var, sizeof(var));                                                                                     \
+    Chunk_Read_Var(cload, var);                                                                                            \
     break;
 
 /*
@@ -379,19 +448,19 @@ private:
 
 #define READ_MICRO_CHUNK_WIDESTRING(cload, id, var)                                                                    \
   case (id):                                                                                                           \
-    cload.Read(var.Get_Buffer((cload.Cur_Micro_Chunk_Length() + 1) / 2), cload.Cur_Micro_Chunk_Length());              \
+    Chunk_Read_Wide_String(cload, var, cload.Cur_Micro_Chunk_Length());              \
     break;
 
 /*
 ** These load macros make it easier to add extra code to a specifc case
 */
-#define LOAD_MICRO_CHUNK(cload, var) cload.Read(&var, sizeof(var));
+#define LOAD_MICRO_CHUNK(cload, var) Chunk_Read_Var(cload, var);
 
 #define LOAD_MICRO_CHUNK_WWSTRING(cload, var)                                                                          \
   cload.Read(var.Get_Buffer(cload.Cur_Micro_Chunk_Length()), cload.Cur_Micro_Chunk_Length());
 
 #define LOAD_MICRO_CHUNK_WIDESTRING(cload, var)                                                                        \
-  cload.Read(var.Get_Buffer((cload.Cur_Micro_Chunk_Length() + 1) / 2), cload.Cur_Micro_Chunk_Length());
+  Chunk_Read_Wide_String(cload, var, cload.Cur_Micro_Chunk_Length());
 
 /*
 ** OBSOLETE_MICRO_CHUNK - use this macro in a switch statement when you want your code

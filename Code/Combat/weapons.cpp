@@ -285,7 +285,7 @@ bool WeaponClass::Load(ChunkLoadClass &cload) {
 							cload.Open_Micro_Chunk();
 							WWASSERT( cload.Cur_Micro_Chunk_ID() == MICROCHUNKID_MODEL_PTR );
 							void * old_ptr = NULL;
-							cload.Read( &old_ptr, sizeof( old_ptr ) );
+							Chunk_Read_Var( cload, old_ptr );
 							SaveLoadSystemClass::Register_Pointer( old_ptr, robj );
 							REF_PTR_RELEASE( robj );
 							break;

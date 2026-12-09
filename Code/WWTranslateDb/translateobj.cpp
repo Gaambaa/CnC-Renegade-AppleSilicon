@@ -178,7 +178,7 @@ bool TDBObjClass::Load(ChunkLoadClass &cload) {
       //	Load the translated string from its chunk
       //
       WideStringClass string;
-      cload.Read(string.Get_Buffer((cload.Cur_Chunk_Length() + 1) / 2), cload.Cur_Chunk_Length());
+      Chunk_Read_Wide_String(cload, string, cload.Cur_Chunk_Length());
 
       //
       //	Add the translated string to our list
@@ -237,7 +237,7 @@ void TDBObjClass::Load_Variables(ChunkLoadClass &cload) {
       //	Load the translated string from its chunk
       //
       WideStringClass string;
-      cload.Read(string.Get_Buffer((cload.Cur_Micro_Chunk_Length() + 1) / 2), cload.Cur_Micro_Chunk_Length());
+      Chunk_Read_Wide_String(cload, string, cload.Cur_Micro_Chunk_Length());
 
       //
       //	Add the translated string to our list

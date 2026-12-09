@@ -159,6 +159,15 @@ public:
   */
   static void Register_Pointer(void *old_pointer, void *new_pointer);
 
+  /*
+  ** Persisted "old pointers" are 32-bit values on disk: the original 32-bit game wrote real
+  ** addresses and every shipped level file still contains them. A 64-bit build cannot truncate
+  ** its addresses (they would collide), so it writes a stable 32-bit ID per object instead.
+  ** Always save pointers through Pointer_To_ID() and load them as uint32 (see Old_Pointer()).
+  */
+  static uint32 Pointer_To_ID(const void *pointer);
+  static void *Old_Pointer(uint32 id) { return reinterpret_cast<void *>(static_cast<uintptr_t>(id)); }
+
 #ifdef WWDEBUG
   static void Request_Pointer_Remap(void **pointer_to_convert, const char *file = nullptr, int line = 0);
   static void Request_Ref_Counted_Pointer_Remap(RefCountClass **pointer_to_convert, const char *file = nullptr,

@@ -36,10 +36,17 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "pointerremap.h"
+#include "bittype.h"
 #include "refcount.h"
 #include "wwdebug.h"
 
 const int POINTER_TABLES_GROWTH_STEP = 4096;
+
+// Old pointers are 32-bit values from disk (see SaveLoadSystemClass::Pointer_To_ID). Compare
+// only those 32 bits so a value loaded into the low half of a 64-bit pointer always matches.
+static inline uint32 Old_Key(const void *old_pointer) {
+  return static_cast<uint32>(reinterpret_cast<uintptr_t>(old_pointer));
+}
 
 PointerRemapClass::PointerRemapClass() {
   PointerPairTable.Set_Growth_Step(POINTER_TABLES_GROWTH_STEP);
@@ -83,15 +90,15 @@ void PointerRemapClass::Process_Request_Table(DynamicVectorClass<PtrRemapStruct>
 
   for (pointer_index = 0; pointer_index < request_table.Count(); pointer_index++) {
 
-    void *pointer_to_remap = *(request_table[pointer_index].PointerToRemap);
+    uint32 pointer_to_remap = Old_Key(*(request_table[pointer_index].PointerToRemap));
     int pre_search_index = pair_index;
 
     // Find the pair which contains the pointer we are looking for as its "old" pointer
-    while ((pair_index < PointerPairTable.Count()) && (PointerPairTable[pair_index].OldPointer < pointer_to_remap)) {
+    while ((pair_index < PointerPairTable.Count()) && (Old_Key(PointerPairTable[pair_index].OldPointer) < pointer_to_remap)) {
       pair_index++;
     }
 
-    if ((pair_index < PointerPairTable.Count()) && (PointerPairTable[pair_index].OldPointer == pointer_to_remap)) {
+    if ((pair_index < PointerPairTable.Count()) && (Old_Key(PointerPairTable[pair_index].OldPointer) == pointer_to_remap)) {
 
       // we found the match, plug in the new pointer and add a ref if needed.
       *request_table[pointer_index].PointerToRemap = PointerPairTable[pair_index].NewPointer;
@@ -112,7 +119,7 @@ void PointerRemapClass::Process_Request_Table(DynamicVectorClass<PtrRemapStruct>
       const char *file = request_table[pointer_index].File;
       int line = request_table[pointer_index].Line;
       WWDEBUG_SAY(("Warning! Failed to re-map pointer! old_ptr = 0x%X  file = %s  line = %d\r\n",
-                   (unsigned int)pointer_to_remap, file, line));
+                   pointer_to_remap, file, line));
       WWASSERT(0);
 #endif
     }
@@ -162,8 +169,8 @@ void PointerRemapClass::Request_Ref_Counted_Pointer_Remap(RefCountClass **pointe
 ** sorts by the old pointer value
 */
 int __cdecl PointerRemapClass::ptr_pair_compare_function(void const *ptr1, void const *ptr2) {
-  void *old1 = ((PointerRemapClass::PtrPairStruct const *)ptr1)->OldPointer;
-  void *old2 = ((PointerRemapClass::PtrPairStruct const *)ptr2)->OldPointer;
+  uint32 old1 = Old_Key(((PointerRemapClass::PtrPairStruct const *)ptr1)->OldPointer);
+  uint32 old2 = Old_Key(((PointerRemapClass::PtrPairStruct const *)ptr2)->OldPointer);
 
   if (old1 == old2) {
     return (0);
@@ -182,8 +189,8 @@ int __cdecl PointerRemapClass::ptr_request_compare_function(void const *ptr1, vo
   PtrRemapStruct *remap1 = (PtrRemapStruct *)ptr1;
   PtrRemapStruct *remap2 = (PtrRemapStruct *)ptr2;
 
-  void *old1 = *(remap1->PointerToRemap);
-  void *old2 = *(remap2->PointerToRemap);
+  uint32 old1 = Old_Key(*(remap1->PointerToRemap));
+  uint32 old2 = Old_Key(*(remap2->PointerToRemap));
 
   if (old1 == old2) {
     return (0);

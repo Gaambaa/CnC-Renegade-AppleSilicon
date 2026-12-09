@@ -234,7 +234,7 @@ bool WaypathClass::Load_Variables(ChunkLoadClass &cload) {
       // list.  We will remap it later.
       //
       WaypointClass *waypoint = NULL;
-      cload.Read(&waypoint, sizeof(waypoint));
+      Chunk_Read_Var(cload, waypoint);
       m_Waypoints.Add(waypoint);
     } break;
 
@@ -244,7 +244,7 @@ bool WaypathClass::Load_Variables(ChunkLoadClass &cload) {
       // to the remapping system.
       //
       WaypathClass *old_ptr = NULL;
-      cload.Read(&old_ptr, sizeof(old_ptr));
+      Chunk_Read_Var(cload, old_ptr);
       SaveLoadSystemClass::Register_Pointer(old_ptr, this);
     } break;
     }

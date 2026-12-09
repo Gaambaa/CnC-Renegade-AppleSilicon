@@ -170,7 +170,7 @@ template <class T> bool ReferenceableClass<T>::Load(ChunkLoadClass &cload) {
   while (cload.Open_Micro_Chunk()) {
     switch (cload.Cur_Micro_Chunk_ID()) {
     case MICROCHUNKID_PTR:
-      cload.Read(&old_ptr, sizeof(void *));
+      Chunk_Read_Var(cload, old_ptr);
       SaveLoadSystemClass::Register_Pointer(old_ptr, this);
       break;
 

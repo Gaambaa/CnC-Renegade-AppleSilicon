@@ -18,11 +18,12 @@
  */
 
 #include <mutex>
+#include "staticmutex.h"
 #include "saveloadstatus.h"
 
 #define MAX_STATUS_TEXT_ID 2
 
-static std::recursive_mutex text_mutex;
+static StaticRecursiveMutex text_mutex;
 static StringClass status_text[MAX_STATUS_TEXT_ID];
 
 void SaveLoadStatus::Set_Status_Text(const char *text, int id) {

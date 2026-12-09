@@ -35,6 +35,8 @@
  * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
+#include <mutex>
+#include <unordered_map>
 #include "saveload.h"
 #include "saveloadsubsystem.h"
 #include "persist.h"
@@ -53,6 +55,12 @@ SaveLoadSubSystemClass *SaveLoadSystemClass::SubSystemListHead = nullptr;
 PersistFactoryClass *SaveLoadSystemClass::FactoryListHead = nullptr;
 SList<PostLoadableClass> SaveLoadSystemClass::PostLoadList;
 PointerRemapClass SaveLoadSystemClass::PointerRemapper;
+
+uint32 SaveLoadSystemClass::Pointer_To_ID(const void *pointer) {
+  // One ID space for every pointer written to a file, whether through the micro-chunk macros
+  // or directly: see Chunk_Pointer_To_File_ID (chunkio). 32-bit builds write the address.
+  return Chunk_Pointer_To_File_ID(pointer);
+}
 
 bool SaveLoadSystemClass::Save(ChunkSaveClass &csave, SaveLoadSubSystemClass &subsystem) {
   bool ok = true;

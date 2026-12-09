@@ -89,12 +89,13 @@ public:
 
 template <class T, int CHUNKID> PersistClass *SimplePersistFactoryClass<T, CHUNKID>::Load(ChunkLoadClass &cload) const {
   T *new_obj = new T;
-  T *old_obj = nullptr;
+  uint32 old_id = 0;
 
   cload.Open_Chunk();
   WWASSERT(cload.Cur_Chunk_ID() == SIMPLEFACTORY_CHUNKID_OBJPOINTER);
-  cload.Read(&old_obj, sizeof(T *));
+  cload.Read(&old_id, sizeof(old_id));
   cload.Close_Chunk();
+  void *old_obj = SaveLoadSystemClass::Old_Pointer(old_id);
 
   cload.Open_Chunk();
   WWASSERT(cload.Cur_Chunk_ID() == SIMPLEFACTORY_CHUNKID_OBJDATA);
@@ -107,7 +108,7 @@ template <class T, int CHUNKID> PersistClass *SimplePersistFactoryClass<T, CHUNK
 
 template <class T, int CHUNKID>
 void SimplePersistFactoryClass<T, CHUNKID>::Save(ChunkSaveClass &csave, PersistClass *obj) const {
-  uint32 objptr = (uint32)obj;
+  uint32 objptr = SaveLoadSystemClass::Pointer_To_ID(obj);
   csave.Begin_Chunk(SIMPLEFACTORY_CHUNKID_OBJPOINTER);
   csave.Write(&objptr, sizeof(uint32));
   csave.End_Chunk();
