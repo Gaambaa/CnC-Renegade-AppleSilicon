@@ -463,7 +463,16 @@ BOOL FindClose(HANDLE find) {
 }
 
 BOOL FileTimeToLocalFileTime(const FILETIME *in, LPFILETIME out) {
-  *out = *in; // TODO(port): apply timezone offset if anything user-visible depends on it.
+  // The load/save screens show file times; shift them by the local UTC offset at that moment.
+  uint64_t v = filetime_value(in);
+  if (v >= kEpochDelta) {
+    time_t secs = (time_t)((v - kEpochDelta) / 10000000ULL);
+    struct tm t;
+    localtime_r(&secs, &t);
+    v += (uint64_t)((int64_t)t.tm_gmtoff * 10000000LL);
+  }
+  out->dwLowDateTime = (DWORD)(v & 0xFFFFFFFFu);
+  out->dwHighDateTime = (DWORD)(v >> 32);
   return TRUE;
 }
 
