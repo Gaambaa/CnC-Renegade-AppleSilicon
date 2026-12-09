@@ -511,7 +511,9 @@ bool VehicleGameObj::Save(ChunkSaveClass &csave) {
 
   if (num_seats != 0) {
     csave.Begin_Chunk(CHUNKID_SEAT_LIST);
-    csave.Write(&SeatOccupants[0], num_seats * sizeof(SeatOccupants[0]));
+    for (int i = 0; i < num_seats; i++) {
+      Chunk_Write_Var(csave, SeatOccupants[i]); // 32-bit IDs, as in the original file layout
+    }
     csave.End_Chunk();
   }
 
@@ -559,7 +561,9 @@ bool VehicleGameObj::Load(ChunkLoadClass &cload) {
       }
 
       SeatOccupants.Resize(num_seats);
-      cload.Read(&SeatOccupants[0], num_seats * sizeof(SeatOccupants[0]));
+      for (int i = 0; i < num_seats; i++) {
+        Chunk_Read_Var(cload, SeatOccupants[i]);
+      }
       for (int i = 0; i < num_seats; i++) {
         if (SeatOccupants[i] != NULL) {
           REQUEST_POINTER_REMAP((void **)&SeatOccupants[i]);
