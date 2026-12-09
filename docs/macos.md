@@ -1,25 +1,36 @@
 # Rebel on macOS (Apple Silicon)
 
 This is an unofficial native port of Command & Conquer: Renegade to macOS on Apple Silicon. It is a
-work in progress. It is not affiliated with or endorsed by Electronic Arts. You need your own copy
-of the game: this repository contains no game data, and never will.
+modified version of the game's source code, not the original program, and a work in progress. It
+is not affiliated with or endorsed by Electronic Arts. You need your own copy of the game: this
+repository contains no game data, and never will.
+
+![Main menu](images/main-menu.jpg)
+
+| | |
+|---|---|
+| ![Campaign, mission 1 cinematic](images/campaign-cinematic.jpg) | ![Campaign, mission 1](images/campaign-mission1.jpg) |
+| ![Difficulty selection](images/difficulty.jpg) | ![Multiplayer practice on C&C_Field](images/practice-field.jpg) |
+
+All screenshots are from the native arm64 build on an M1 Pro, at 1280x800, with the retail data
+from the EA app.
 
 ## Status
 
-| Area | State |
-|------|-------|
-| Build (arm64, clang, CMake + Ninja) | Works. The whole game links; `ctest` passes. |
-| Rendering | Works. Direct3D 9 → DXVK → Vulkan → MoltenVK → Metal. |
-| Menus, dialogs, text | Works. Dialogs come from `chat.rc`; text is drawn with CoreText. |
-| Practice and multiplayer maps | Work. Tested on `C&C_Field` with the retail data. |
-| Single-player campaign | The data loads; the missions have not been played through yet. |
-| Sound and music | Works (SDL3 output; WAV, IMA ADPCM and MP3 decoding). |
-| Display | Fullscreen at the display size by default; resizable window; Cmd+Enter toggles. |
-| Movies (Bink) | Not yet: movies are skipped. |
-| In-game controls | Implemented (keyboard, mouse look); still being tested. |
-| Online multiplayer | No. The original servers are gone; LAN is untested. |
-| `.app` bundle | Not yet. The game runs from the build directory. |
-| iPhone / iPad | Planned. |
+Overall, roughly **70%** of the way to a complete Mac release. That figure is a judgement, weighted
+by how much each area matters for playing the game:
+
+| Area | Weight | Done | State |
+|------|-------:|-----:|-------|
+| Build and platform layer | 20 | 100% | The whole game builds for arm64 with clang; `ctest` passes. |
+| Rendering | 15 | 95% | Direct3D 9 → DXVK → Vulkan → MoltenVK → Metal. No Retina rendering or gamma yet. |
+| Menus and interface | 10 | 90% | Dialogs, text, mouse and keyboard work. Options pages are mostly untested. |
+| Sound and music | 10 | 85% | 2D, 3D and streamed sound with WAV, ADPCM and MP3. No Doppler or EAX. |
+| Window and input | 10 | 75% | Fullscreen, resizable window, mouse look and keyboard. Needs more play-testing; no gamepad. |
+| Single-player campaign | 15 | 60% | Mission 1 loads and plays (cinematic, then gameplay). The other missions and save/load are untested. |
+| Multiplayer | 10 | 50% | Practice games work. LAN is untested; the original online service is gone. |
+| Movies (Bink) | 5 | 0% | Movies are skipped. |
+| Packaging | 5 | 10% | Runs from the build directory. No `.app` bundle, signing or release build yet. |
 
 ## Requirements
 
@@ -105,6 +116,13 @@ build-macos/bin/RenegadeD --game-dir ~/Games/Renegade
 | `REBEL_PRACTICE_MAP=<map>.mix` | Start a practice game on that map from the main menu. |
 | `REBEL_SCREENSHOT=<frame>:<file.tga>` | Save that frame and log its draw count. Add `REBEL_SCREENSHOT_EXIT=1` to quit afterwards. |
 | `REBEL_ASSERT_BREAK=1` | Asserts stop the game. By default they print a backtrace and continue. |
+| `REBEL_AUTOCLICK="<frame>:<x>,<y>;<frame>:key=<name>"` | Click at game coordinates, or tap a key (SDL key name), at those frames. Used to test menu flows unattended. |
+
+`REBEL_SCREENSHOT` takes several captures: `REBEL_SCREENSHOT=300:a.tga,900:b.tga`. With
+`REBEL_SCREENSHOT_EXIT=1` the game quits after the last one.
+
+Automated runs use relative mouse mode while the game window is active. Moving the mouse during a
+run moves the in-game cursor.
 
 ## How the port works
 
@@ -131,6 +149,24 @@ Notes on some of the choices:
   32-bit IDs from one ID space shared with the save/load pointer remapper.
 - **Settings** are kept in an ini file (`WWLib/registry_posix.cpp`), with the same keys and values as
   the Windows registry.
+
+## Credits
+
+- **Westwood Studios and Electronic Arts** made Command & Conquer: Renegade. In 2025 EA released its
+  source code ([electronicarts/CnC_Renegade](https://github.com/electronicarts/CnC_Renegade)) under the
+  GPL v3 with additional terms (see [LICENSE.md](../LICENSE.md)).
+- **The CnC Rebel developers** ([winterheart/CnC_Rebel](https://github.com/winterheart/CnC_Rebel)) did
+  the work this port starts from: the CMake build, the move to modern MSVC and Direct3D 9, and many
+  fixes.
+- **The GeneralsX project** ([generalsx-project](https://github.com/generalsx-project)) maintains the
+  DXVK fork with the macOS fixes this port builds on. Its Generals/Zero Hour port showed the way.
+- **[DXVK](https://github.com/doitsujin/dxvk)** by Philip Rebohle and contributors (zlib licence)
+  translates Direct3D 9 to Vulkan.
+- **[MoltenVK](https://github.com/KhronosGroup/MoltenVK)** by the Khronos Group (Apache 2.0) runs Vulkan
+  on Metal.
+- **[SDL](https://libsdl.org)** by Sam Lantinga and contributors (zlib licence) provides windows, input
+  and audio output.
+- Apple's AudioToolbox and CoreText frameworks are used for MP3 decoding and text.
 
 ## Not part of this repository
 

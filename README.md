@@ -10,8 +10,12 @@ See [CHANGES.md](CHANGES.md) for full changelog.
 
 ## macOS (Apple Silicon)
 
-A native macOS port is in progress. It covers rendering through DXVK and MoltenVK, sound, menus and
-multiplayer maps. See [docs/macos.md](docs/macos.md) for its status and for build and run instructions.
+A native macOS port is in progress, roughly 70% of the way to a complete release. The menus, the
+campaign (mission 1 tested), multiplayer practice and sound work; Bink movies and an `.app` bundle
+are not done yet. See [docs/macos.md](docs/macos.md) for the status, build and run instructions, and
+credits.
+
+![Campaign, mission 1 on macOS](docs/images/campaign-mission1.jpg)
 
 ## Development and Dependencies
 

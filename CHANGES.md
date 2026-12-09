@@ -11,6 +11,12 @@ Work in progress: a native build for macOS on Apple Silicon. See [docs/macos.md]
 * Dialog resources compiled from `chat.rc` at build time.
 * Chunk files (maps, saves) keep their 32-bit layout on 64-bit builds.
 * Settings are kept in an ini file instead of the registry.
+* Fix: the game clock started from the Mac's uptime, so every click counted as a double click and
+  Single Player could not be opened.
+* Fix: crash when reading the WAV header of a streamed sound (menu clicks, purchases, announcements).
+* Fix: vehicle seat lists in saved data on 64-bit builds.
+* Class objects passed to `...` (clang compiles them into a trap) are now a build error; the five
+  that existed are fixed.
 
 ## 1.34.2 - TECHNICIAN
 
