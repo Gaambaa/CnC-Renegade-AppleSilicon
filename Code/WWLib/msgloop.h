@@ -55,4 +55,9 @@ void Remove_Accelerator(HACCEL accelerator);
 // General purpose message intercept handler.
 extern bool (*Message_Intercept_Handler)(MSG &msg);
 
+#ifndef _WIN32
+// Non-Windows: the platform layer registers its event pump here (see msgloop_port.cpp).
+void Set_Platform_Event_Pump(void (*pump)());
+#endif
+
 #endif

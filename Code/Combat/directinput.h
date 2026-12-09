@@ -136,6 +136,18 @@ public:
   //
   static int Get_Last_Key_Pressed(void) { return LastKeyPressed; }
 
+#ifndef _WIN32
+  //
+  //	Non-Windows port: the platform layer (SDL) feeds input events here instead of
+  //	DirectInput. Codes are DirectInput scan codes (DIK_*). Events are buffered and
+  //	applied by Read(), like DirectInput's buffered device data.
+  //
+  static void Port_Key_Event(int dik, bool down);
+  static void Port_Mouse_Button_Event(int button, bool down); // 0 left, 1 right, 2 middle
+  static void Port_Mouse_Motion_Event(int dx, int dy);
+  static void Port_Mouse_Wheel_Event(int dz); // 120 per notch, like DirectInput
+#endif
+
 private:
   //
   //	Internal methods
