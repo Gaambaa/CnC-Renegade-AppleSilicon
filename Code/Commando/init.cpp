@@ -36,6 +36,7 @@
  *   Commando_Assert_Handler -- Commando callback function for WWASSERT's                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
+#include <algorithm>
 #include <filesystem>
 #include <intrin.h>
 
@@ -410,6 +411,7 @@ LoggingFileFactoryClass LoggingFileFactory;
 **
 */
 void Construct_Directory_Structure() {
+#ifdef _WIN32
   // Lookup the path of the executable
   char exe_path[MAX_PATH] = {};
   GetModuleFileName(nullptr, exe_path, sizeof(exe_path));
@@ -420,6 +422,16 @@ void Construct_Directory_Structure() {
   std::filesystem::create_directories(path / DATA_SUBDIRECTORY, ec);
   std::filesystem::create_directories(path / SAVE_SUBDIRECTORY, ec);
   std::filesystem::create_directories(path / CONFIG_SUBDIRECTORY, ec);
+#else
+  // The files are opened relative to the game folder (the working directory), not the
+  // executable's folder, and these names use Windows separators.
+  for (const char *dir : {DATA_SUBDIRECTORY, SAVE_SUBDIRECTORY, CONFIG_SUBDIRECTORY}) {
+    std::string posix = dir;
+    std::replace(posix.begin(), posix.end(), '\\', '/');
+    std::error_code ec;
+    std::filesystem::create_directories(posix, ec);
+  }
+#endif
 }
 
 void Application_Exception_Callback() {
