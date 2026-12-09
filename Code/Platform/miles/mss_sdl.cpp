@@ -226,6 +226,7 @@ SInt64 Mem_Size(void *client) { return (SInt64) static_cast<MemoryFile *>(client
 
 // Opens the image and reports its format; Decode_With_AudioToolbox_Run then fills the Pcm.
 struct ToolboxDecoder {
+  std::vector<U8> owned; // the file image, when the decoder outlives its stream (see AIL_close_stream)
   MemoryFile mem;
   AudioFileID file = nullptr;
   ExtAudioFileRef ext = nullptr;
@@ -705,8 +706,9 @@ HSTREAM AIL_open_stream(HDIGDRIVER, char const *filename, S32) {
   else {
     auto pcm = std::make_shared<Pcm>();
     auto dec = std::make_shared<ToolboxDecoder>();
+    dec->owned = std::move(st->file);
     AudioFileTypeID hint = Ends_With(filename, ".mp3") ? kAudioFileMP3Type : 0;
-    if (dec->Open(st->file.data(), st->file.size(), hint, *pcm)) {
+    if (dec->Open(dec->owned.data(), dec->owned.size(), hint, *pcm)) {
       st->voice.pcm = pcm;
       auto cancel = st->cancel;
       st->decoder = std::thread([dec, pcm, cancel] {
@@ -735,8 +737,10 @@ void AIL_close_stream(HSTREAM st) {
     std::lock_guard<std::recursive_mutex> guard(g_lock);
     g_streams.erase(st);
   }
+  // Do not wait for the decoder: WWAudio closes streams while it holds AIL_lock, and the
+  // decoder takes that lock to grow its buffer. It owns its data and stops at the next chunk.
   st->cancel->store(true);
-  if (st->decoder.joinable()) st->decoder.join(); // it reads st->file
+  if (st->decoder.joinable()) st->decoder.detach();
   delete st;
 }
 void AIL_start_stream(HSTREAM st) {
