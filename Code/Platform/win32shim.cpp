@@ -37,7 +37,12 @@ namespace {
 thread_local DWORD g_last_error = 0;
 
 using Clock = std::chrono::steady_clock;
-const Clock::time_point g_start = Clock::now();
+// Process start for GetTickCount. A function-local static: game objects with static storage
+// read the clock from their constructors, before a global here would be initialised.
+Clock::time_point Start_Time() {
+  static const Clock::time_point start = Clock::now();
+  return start;
+}
 
 // Convert a Windows path ("data\\foo.mix") into a POSIX one.
 std::string to_posix_path(const char *path) {
@@ -126,7 +131,7 @@ extern "C" {
 
 /* ---------------------------------------------------------------- time */
 DWORD GetTickCount(void) {
-  return (DWORD)std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - g_start).count();
+  return (DWORD)std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - Start_Time()).count();
 }
 DWORD timeGetTime(void) { return GetTickCount(); }
 DWORD timeBeginPeriod(UINT) { return 0; }
