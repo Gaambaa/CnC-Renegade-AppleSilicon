@@ -24,6 +24,7 @@
 
 #include "directinput.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -33,6 +34,8 @@
 #include <vector>
 
 #include <unistd.h>
+#include <sys/stat.h>
+#include <fstream>
 
 int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow);
 
@@ -686,6 +689,97 @@ std::string Quote_Arg(const char *arg) {
   return "\"" + s + "\"";
 }
 
+/* ---------------------------------------------------------------- game folder */
+
+// A game folder holds the Data folder of a retail installation, as data/always.dat.
+bool Is_Game_Folder(const std::string &dir) {
+  return !dir.empty() && access((dir + "/data/always.dat").c_str(), R_OK) == 0;
+}
+
+// Accepts the game folder itself or its data folder.
+std::string Game_Folder_From(std::string dir) {
+  while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
+  if (Is_Game_Folder(dir)) return dir;
+  size_t slash = dir.find_last_of('/');
+  if (slash != std::string::npos) {
+    std::string leaf = dir.substr(slash + 1), parent = dir.substr(0, slash);
+    for (char &c : leaf) c = (char)std::tolower((unsigned char)c);
+    if (leaf == "data" && Is_Game_Folder(parent)) return parent;
+  }
+  return std::string();
+}
+
+std::string Saved_Game_Folder_File() {
+  const char *home = std::getenv("HOME");
+  return home ? std::string(home) + "/Library/Application Support/CnC_Rebel/gamedir.txt" : std::string();
+}
+
+std::string Load_Saved_Game_Folder() {
+  std::ifstream in(Saved_Game_Folder_File());
+  std::string dir;
+  std::getline(in, dir);
+  return dir;
+}
+
+void Save_Game_Folder(const std::string &dir) {
+  std::string file = Saved_Game_Folder_File();
+  if (file.empty()) return;
+  mkdir(file.substr(0, file.find_last_of('/')).c_str(), 0755);
+  std::ofstream(file) << dir << "\n";
+}
+
+struct FolderDialogState {
+  bool done = false;
+  std::string choice;
+};
+
+void SDLCALL On_Folder_Chosen(void *userdata, const char *const *files, int) {
+  auto *state = static_cast<FolderDialogState *>(userdata);
+  if (files && files[0]) state->choice = files[0];
+  state->done = true;
+}
+
+// Asks for the game folder until the player picks a valid one or cancels.
+std::string Ask_For_Game_Folder() {
+  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Renegade",
+                           "Choose the folder that contains the \"data\" folder copied from your own "
+                           "installation of Command & Conquer: Renegade (the folder with always.dat).",
+                           nullptr);
+  const char *home = std::getenv("HOME");
+  for (;;) {
+    FolderDialogState state;
+    SDL_ShowOpenFolderDialog(On_Folder_Chosen, &state, nullptr, home, false);
+    while (!state.done) {
+      SDL_Event e;
+      if (SDL_WaitEventTimeout(&e, 100) && e.type == SDL_EVENT_QUIT) return std::string();
+    }
+    if (state.choice.empty()) return std::string();
+    std::string dir = Game_Folder_From(state.choice);
+    if (!dir.empty()) return dir;
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Renegade",
+                             "That folder does not contain data/always.dat. Choose the folder that "
+                             "contains the game's \"data\" folder, or the \"data\" folder itself.",
+                             nullptr);
+  }
+}
+
+// No folder given: the one used last time, ~/Games/Renegade, the folder that holds the app, or ask.
+std::string Find_Game_Folder() {
+  std::vector<std::string> candidates = {Load_Saved_Game_Folder()};
+  if (const char *home = std::getenv("HOME")) candidates.push_back(std::string(home) + "/Games/Renegade");
+  if (const char *base = SDL_GetBasePath()) {
+    std::string dir = base; // .../Renegade.app/Contents/Resources/ inside a bundle
+    size_t app = dir.find(".app/Contents/");
+    if (app != std::string::npos) dir = dir.substr(0, dir.find_last_of('/', app));
+    candidates.push_back(dir);
+  }
+  for (const std::string &c : candidates) {
+    std::string dir = Game_Folder_From(c);
+    if (!dir.empty()) return dir;
+  }
+  return Ask_For_Game_Folder();
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -699,18 +793,33 @@ int main(int argc, char **argv) {
     if (!command_line.empty()) command_line += ' ';
     command_line += Quote_Arg(argv[i]);
   }
-  if (game_dir && chdir(game_dir) != 0) {
-    std::fprintf(stderr, "Cannot enter game folder %s\n", game_dir);
-    return 1;
-  }
-
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
     std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
     return 1;
   }
+  std::string found_dir;
+  if (!game_dir) {
+    found_dir = Find_Game_Folder();
+    if (found_dir.empty()) {
+      SDL_Quit();
+      return 1;
+    }
+    Save_Game_Folder(found_dir);
+    game_dir = found_dir.c_str();
+  }
+  if (chdir(game_dir) != 0) {
+    std::fprintf(stderr, "Cannot enter game folder %s\n", game_dir);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Renegade", "Cannot open the game folder.", nullptr);
+    SDL_Quit();
+    return 1;
+  }
   // dlopen() does not look in Homebrew's prefix; try the known MoltenVK locations, then
   // SDL's default search (Vulkan loader or MoltenVK on the standard paths).
-  const char *vulkan_candidates[] = {std::getenv("REBEL_VULKAN_LIBRARY"), "libMoltenVK.dylib",
+  // Inside the app bundle, MoltenVK sits in Contents/Frameworks.
+  std::string bundled_vulkan;
+  if (const char *base = SDL_GetBasePath()) bundled_vulkan = std::string(base) + "../Frameworks/libMoltenVK.dylib";
+  const char *vulkan_candidates[] = {std::getenv("REBEL_VULKAN_LIBRARY"),
+                                     bundled_vulkan.empty() ? nullptr : bundled_vulkan.c_str(), "libMoltenVK.dylib",
                                      "/opt/homebrew/lib/libMoltenVK.dylib", "/usr/local/lib/libMoltenVK.dylib",
                                      nullptr};
   for (const char *candidate : vulkan_candidates) {

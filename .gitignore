@@ -69,6 +69,8 @@ IDL_*.loc
 
 # Port bring-up build folder
 build-macos/
+build-macos-release/
+/dist/
 
 # Python bytecode (Code/Platform/resources tools)
 __pycache__/

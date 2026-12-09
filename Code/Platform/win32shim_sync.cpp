@@ -279,7 +279,10 @@ HMODULE LoadLibraryA(LPCSTR name) {
   std::vector<std::string> candidates;
   std::string exe_dir = executable_dir();
   for (const std::string &n : names)
-    if (!exe_dir.empty()) candidates.push_back(exe_dir + "/" + n);
+    if (!exe_dir.empty()) {
+      candidates.push_back(exe_dir + "/" + n);
+      candidates.push_back(exe_dir + "/../Frameworks/" + n); // inside an app bundle
+    }
   for (const std::string &n : names)
     candidates.push_back(n);
   candidates.push_back(path);

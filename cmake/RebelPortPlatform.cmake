@@ -50,6 +50,8 @@ add_compile_options(
     # MSVC accepts class objects (safe_float and friends) in "..." arguments; clang compiles
     # them into a trap that aborts at run time. Make each one a build error instead.
     -Werror=non-pod-varargs
+    # Asserts and logs name source files; keep the builder's folders out of the binaries.
+    "-ffile-prefix-map=${CMAKE_SOURCE_DIR}/="
 )
 
 # Case-sensitive file systems (iOS, Linux) need exact header names; macOS is case-insensitive
