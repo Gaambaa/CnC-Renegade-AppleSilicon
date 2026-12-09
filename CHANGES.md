@@ -18,6 +18,12 @@ Work in progress: a native build for macOS on Apple Silicon. See [docs/macos.md]
 * Fix: saved games. The save and config folders were created next to the executable, with
   backslashes in their names, instead of in the game folder.
 * Fix: the load and save screens showed file times in UTC instead of local time.
+* `Renegade.app`: release preset for macOS 14 and later, and `scripts/package-macos.sh`, which bundles
+  SDL3, MoltenVK and DXVK. The app finds the game folder by itself or asks for it once.
+* Fix: a deadlock when the menu music stopped while it was still being decoded (new campaign in
+  optimised builds).
+* Fix: optimised builds with debug messages could not find the mission scripts library.
+* Fix: the default CMake module list on macOS did not include the game.
 * Class objects passed to `...` (clang compiles them into a trap) are now a build error; the five
   that existed are fixed.
 

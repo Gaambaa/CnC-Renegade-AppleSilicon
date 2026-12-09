@@ -17,7 +17,7 @@ from the EA app.
 
 ## Status
 
-Overall, roughly **70%** of the way to a complete Mac release. That figure is a judgement, weighted
+Overall, roughly **75%** of the way to a complete Mac release. That figure is a judgement, weighted
 by how much each area matters for playing the game:
 
 | Area | Weight | Done | State |
@@ -30,11 +30,26 @@ by how much each area matters for playing the game:
 | Single-player campaign | 15 | 65% | Mission 1 plays, and saving and loading work. The other missions are untested. |
 | Multiplayer | 10 | 50% | Practice games work. LAN is untested; the original online service is gone. |
 | Movies (Bink) | 5 | 0% | Movies are skipped. |
-| Packaging | 5 | 10% | Runs from the build directory. No `.app` bundle, signing or release build yet. |
+| Packaging | 5 | 50% | `Renegade.app` for macOS 14 and later, with its libraries inside. Not signed or notarised by Apple, and no icon yet. |
 
-## Requirements
+## Download
 
-- A Mac with Apple Silicon. Development is on macOS 27, and earlier versions have not been tested.
+Ready-made builds are on the [Releases](https://github.com/Gaambaa/CnC-Renegade-AppleSilicon/releases)
+page. They run on Apple Silicon Macs with macOS 14 Sonoma or later and contain no game files.
+
+1. Copy your game's `Data` folder as described in [Installing the game files](#installing-the-game-files).
+2. Unzip the download and move `Renegade.app` wherever you like, for example to Applications.
+3. Open it. The app is not signed by an identified developer, so the first time macOS refuses to
+   open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+4. The app looks for the game folder in the folder it used last time, in `~/Games/Renegade` and in
+   the folder that contains the app. If it finds none, it asks you to choose it, and remembers the
+   choice in `~/Library/Application Support/CnC_Rebel/gamedir.txt`.
+
+To build the port yourself, read on.
+
+## Requirements (building)
+
+- A Mac with Apple Silicon. Development is on macOS 27. Release builds target macOS 14 and later.
 - Xcode command line tools (`xcode-select --install`).
 - Homebrew packages: `sdl3`, `molten-vk`, `glslang`, `python@3.11` (or any Python 3).
 - CMake 3.20 or later, Ninja and Meson. Homebrew works, or install them into a virtualenv with
@@ -71,6 +86,38 @@ CMake options:
 - `REBEL_DXVK_SOURCE_DIR`: path to the DXVK checkout. If it is empty, CMake downloads the pinned commit
   for the headers, but you still have to build `libdxvk_d3d9.dylib` with Meson.
 - `REBEL_AUDIO_BACKEND`: `sdl` (default) or `null` for a silent build.
+
+### 3. A release (`Renegade.app`)
+
+Release builds target macOS 14, so SDL3 and DXVK must be built for it too: Homebrew's SDL3 only
+runs on the macOS version it was built for.
+
+```sh
+# SDL3, same version as Homebrew's
+git clone --depth 1 --branch release-3.4.12 https://github.com/libsdl-org/SDL.git ../deps/SDL3-src
+cmake -S ../deps/SDL3-src -B ../deps/SDL3-src/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DSDL_TESTS=OFF \
+  -DCMAKE_INSTALL_PREFIX=$PWD/../deps/sdl3-release
+ninja -C ../deps/SDL3-src/build-release install
+
+# DXVK, from the same checkout as above
+(cd ../deps/dxvk && meson setup build-macos-release -Dbuildtype=release -Ddxvk_native_wsi=sdl3 \
+  -Denable_d3d9=true -Denable_d3d8=false -Denable_d3d10=false -Denable_d3d11=false -Denable_dxgi=false \
+  -Dc_args=-mmacosx-version-min=14.0 -Dcpp_args=-mmacosx-version-min=14.0 \
+  -Dc_link_args=-mmacosx-version-min=14.0 -Dcpp_link_args=-mmacosx-version-min=14.0 \
+  && ninja -C build-macos-release)
+
+# The game, then the app and its zip in dist/
+cmake --preset macos-arm64-release -DREBEL_DXVK_SOURCE_DIR=$PWD/../deps/dxvk \
+  -DREBEL_DXVK_D3D9_LIBRARY=$PWD/../deps/dxvk/build-macos-release/src/d3d9/libdxvk_d3d9.dylib \
+  -DSDL3_DIR=$PWD/../deps/sdl3-release/lib/cmake/SDL3
+ninja -C build-macos-release
+SDL3_PREFIX=$PWD/../deps/sdl3-release scripts/package-macos.sh 0.1.0-alpha
+```
+
+The script copies SDL3, MoltenVK and DXVK into the bundle, points the executable at them, adds the
+licences and a README, signs the app ad hoc and refuses to package binaries that contain paths from
+the build machine.
 
 ## Installing the game files
 

@@ -10,19 +10,23 @@ See [CHANGES.md](CHANGES.md) for full changelog.
 
 ## macOS (Apple Silicon)
 
-A native macOS port is in progress, roughly 70% of the way to a complete release. The menus, the
-campaign (mission 1 tested, with saving and loading), multiplayer practice and sound work; Bink movies and an `.app` bundle
-are not done yet. See [docs/macos.md](docs/macos.md) for the status, build and run instructions, and
-credits.
+A native macOS port is in progress, roughly 75% of the way to a complete release. The menus, the
+campaign (mission 1 tested, with saving and loading), multiplayer practice and sound work; Bink
+movies are not done yet. See [docs/macos.md](docs/macos.md) for the status, build and run
+instructions, and credits.
 
 ![Campaign, mission 1 on macOS](docs/images/campaign-mission1.jpg)
 
-**To play**, you need your own copy of the PC game (EA app or Steam, patch 1.037):
+**To play**, you need your own copy of the PC game (EA app or Steam, patch 1.037), an Apple Silicon
+Mac and macOS 14 or later:
 
-1. Build the port ([instructions](docs/macos.md#building)). There are no ready-made downloads yet.
-2. Copy the `Data` folder from your installation to `~/Games/Renegade/data`
+1. Copy the `Data` folder from your installation to `~/Games/Renegade/data`
    ([details](docs/macos.md#installing-the-game-files)).
-3. Run `build-macos/bin/RenegadeD --game-dir ~/Games/Renegade`.
+2. Download `Renegade.app` from [Releases](https://github.com/Gaambaa/CnC-Renegade-AppleSilicon/releases)
+   and open it. The first time, allow it in System Settings → Privacy & Security
+   ([details](docs/macos.md#download)).
+
+Or [build it yourself](docs/macos.md#building).
 
 ## Development and Dependencies
 
