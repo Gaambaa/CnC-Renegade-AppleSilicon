@@ -115,8 +115,12 @@ bool Parse_Wav(const void *image, size_t size, WavInfo &w) {
     } else if (std::memcmp(chunk, "data", 4) == 0) {
       w.data = body;
       w.data_len = (U32)std::min<size_t>(len, (size_t)(end - body));
+      // Callers that do not know the image size (AIL_WAV_info) may pass only the start of the
+      // file (WWAudio reads a 4 KB header for streamed sounds): never walk past the samples.
+      if (fmt || size == (size_t)-1) break;
     }
     chunk = body + len + (len & 1);
+    if (size == (size_t)-1 && chunk - p > 65536) break; // headers are small
   }
   return fmt && w.data && w.channels > 0 && w.rate > 0;
 }
