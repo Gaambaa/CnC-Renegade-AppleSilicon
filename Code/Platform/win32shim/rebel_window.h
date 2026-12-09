@@ -33,6 +33,8 @@ typedef struct RebelWindowHooks {
 void Rebel_Set_Window_Hooks(const RebelWindowHooks *hooks);
 void *Rebel_Get_Platform_Window(HWND hwnd);
 void Rebel_Set_Window_Fullscreen(HWND hwnd, BOOL fullscreen);
+/* Frames presented so far (the renderer counts them; debugging aids use them as a clock). */
+extern unsigned Rebel_Presented_Frames;
 
 /* Called by the platform layer. */
 void Rebel_Post_Message(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);

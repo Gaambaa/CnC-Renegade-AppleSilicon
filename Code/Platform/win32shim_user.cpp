@@ -95,6 +95,8 @@ void *Rebel_Get_Platform_Window(HWND hwnd) {
   return w ? w->platform : nullptr;
 }
 
+unsigned Rebel_Presented_Frames = 0;
+
 void Rebel_Set_Window_Fullscreen(HWND hwnd, BOOL fullscreen) {
   ShimWindow *w = as_window(hwnd);
   if (w && g_hooks.set_fullscreen) g_hooks.set_fullscreen(hwnd, w->platform, fullscreen);

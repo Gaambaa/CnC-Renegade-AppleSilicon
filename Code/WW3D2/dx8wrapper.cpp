@@ -1530,22 +1530,39 @@ static unsigned Port_Frame_Polygons = 0;
 // Port debugging aid: REBEL_SCREENSHOT=<frame>:<file.tga> saves that frame's back buffer, so
 // rendering can be checked without screen-capture permissions.
 static void Port_Debug_Screenshot(DX_IDirect3DDevice *device) {
+  // REBEL_SCREENSHOT=<frame>:<file.tga>[,<frame>:<file.tga>...]
   static int frame = 0;
-  static int target = -1;
-  static char path[512];
-  if (target == -1) {
-    target = -2;
+  static bool parsed = false;
+  static int targets[16];
+  static char paths[16][512];
+  static int target_count = 0;
+  if (!parsed) {
+    parsed = true;
     const char *spec = getenv("REBEL_SCREENSHOT");
-    const char *colon = spec ? strchr(spec, ':') : NULL;
-    if (colon) {
-      target = atoi(spec);
-      lstrcpynA(path, colon + 1, sizeof(path));
+    while (spec && *spec && target_count < 16) {
+      const char *colon = strchr(spec, ':');
+      if (!colon) break;
+      const char *comma = strchr(colon, ',');
+      size_t len = comma ? (size_t)(comma - colon - 1) : strlen(colon + 1);
+      if (len >= sizeof(paths[0])) len = sizeof(paths[0]) - 1;
+      targets[target_count] = atoi(spec);
+      memcpy(paths[target_count], colon + 1, len);
+      paths[target_count][len] = 0;
+      ++target_count;
+      spec = comma ? comma + 1 : NULL;
     }
   }
   ++frame;
+  Rebel_Presented_Frames = (unsigned)frame;
   unsigned draws = Port_Frame_Draws, polygons = Port_Frame_Polygons;
   Port_Frame_Draws = Port_Frame_Polygons = 0;
-  if (target < 0 || frame != target) return;
+  int index = -1;
+  for (int t = 0; t < target_count; ++t) {
+    if (targets[t] == frame) index = t;
+  }
+  if (index < 0) return;
+  const char *path = paths[index];
+  const bool last = (index == target_count - 1);
   fprintf(stderr, "[port] frame %d: %u draws, %u polygons\n", frame, draws, polygons);
 
   DX_IDirect3DSurface *bb = NULL, *copy = NULL;
@@ -1581,7 +1598,7 @@ static void Port_Debug_Screenshot(DX_IDirect3DDevice *device) {
   }
   if (copy) copy->Release();
   bb->Release();
-  if (getenv("REBEL_SCREENSHOT_EXIT")) {
+  if (last && getenv("REBEL_SCREENSHOT_EXIT")) {
     fflush(NULL);
     _exit(0); // REBEL_SCREENSHOT_EXIT: stop right after the capture (automated runs)
   }

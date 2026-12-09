@@ -485,7 +485,78 @@ void Hook_Show(HWND hwnd, void *pw, int cmd) {
   }
 }
 
+// Debugging aid: REBEL_AUTOCLICK="<frame>:<x>,<y>;<frame>:key=<SDL key name>;..." clicks at
+// game coordinates, or taps a key, once that many frames have been presented.
+void Run_Autoclick() {
+  struct Action {
+    unsigned frame;
+    int x = -1, y = -1;
+    SDL_Scancode key = SDL_SCANCODE_UNKNOWN;
+    int stage = 0; // 0 pending, 1 pressed, 2 done
+  };
+  static std::vector<Action> actions;
+  static bool parsed = false;
+  if (!parsed) {
+    parsed = true;
+    const char *spec = std::getenv("REBEL_AUTOCLICK");
+    std::string all = spec ? spec : "";
+    size_t pos = 0;
+    while (pos < all.size()) {
+      size_t end = all.find(';', pos);
+      std::string item = all.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+      pos = end == std::string::npos ? all.size() : end + 1;
+      Action a;
+      size_t colon = item.find(':');
+      if (colon == std::string::npos) continue;
+      a.frame = (unsigned)std::atoi(item.c_str());
+      std::string what = item.substr(colon + 1);
+      if (what.rfind("key=", 0) == 0) {
+        a.key = SDL_GetScancodeFromName(what.c_str() + 4);
+        if (a.key == SDL_SCANCODE_UNKNOWN) continue;
+      } else if (std::sscanf(what.c_str(), "%d,%d", &a.x, &a.y) != 2) {
+        continue;
+      }
+      actions.push_back(a);
+    }
+  }
+  if (actions.empty() || !g_focus_hwnd) return;
+  SDL_Window *window = static_cast<SDL_Window *>(Rebel_Get_Platform_Window(g_focus_hwnd));
+  if (!window) return;
+  const SDL_WindowID id = SDL_GetWindowID(window);
+  for (Action &a : actions) {
+    if (a.stage == 2 || Rebel_Presented_Frames < a.frame + (a.stage ? 3u : 0u)) continue;
+    const bool down = a.stage == 0;
+    SDL_Event e = {};
+    if (a.key != SDL_SCANCODE_UNKNOWN) {
+      e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+      e.key.windowID = id;
+      e.key.scancode = a.key;
+      e.key.key = SDL_GetKeyFromScancode(a.key, SDL_KMOD_NONE, false);
+      e.key.down = down;
+      SDL_PushEvent(&e);
+    } else {
+      LogicalSize l = Logical_For(id);
+      int ww = l.w, wh = l.h;
+      SDL_GetWindowSize(window, &ww, &wh);
+      const float wx = (float)a.x * ww / l.w, wy = (float)a.y * wh / l.h;
+      // The game moves its own cursor with relative motion; place it directly.
+      if (down) DirectInput::Reset_Cursor_Pos(Vector2((float)a.x, (float)a.y));
+      e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+      e.button.windowID = id;
+      e.button.button = SDL_BUTTON_LEFT;
+      e.button.down = down;
+      e.button.clicks = 1;
+      e.button.x = wx;
+      e.button.y = wy;
+      SDL_PushEvent(&e);
+    }
+    std::fprintf(stderr, "[autoclick] frame %u: %s\n", Rebel_Presented_Frames, down ? "press" : "release");
+    ++a.stage;
+  }
+}
+
 void Hook_Pump() {
+  Run_Autoclick();
   SDL_Event e;
   while (SDL_PollEvent(&e)) {
     switch (e.type) {
