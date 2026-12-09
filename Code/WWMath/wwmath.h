@@ -293,7 +293,9 @@ WWINLINE long WWMath::Float_To_Long(float f) {
   return i;
 }
 #else
-WWINLINE long WWMath::Float_To_Long(float f) { return (long)f; }
+// fistp rounds to nearest (the FPU default), and callers rely on it: e.g. "f - 0.499999f"
+// is used as floor(). lrintf does the same in the default rounding mode.
+WWINLINE long WWMath::Float_To_Long(float f) { return lrintf(f); }
 #endif
 
 WWINLINE long WWMath::Float_To_Long(double f) {
@@ -306,7 +308,7 @@ WWINLINE long WWMath::Float_To_Long(double f) {
   return retval;
 
 #else
-  return (long)f;
+  return lrint(f); // same rounding as fistp
 #endif
 }
 

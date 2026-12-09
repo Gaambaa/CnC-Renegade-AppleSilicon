@@ -24,6 +24,18 @@
 #include "mpu.h"
 #pragma warning(disable : 4201) // Nonstandard extension - nameless struct
 #include <windows.h>
+
+// x86 inline assembly (CPUID/RDTSC) only exists with MSVC on 32-bit x86.
+#if defined(_MSC_VER) && defined(_M_IX86)
+#define CPUDETECT_X86_ASM 1
+#else
+#define CPUDETECT_X86_ASM 0
+#include <sys/utsname.h>
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#include <mach/mach.h>
+#endif
+#endif
 #include "systimer.h"
 
 struct OSInfoStruct {
@@ -128,6 +140,7 @@ const char *CPUDetectClass::Get_Processor_Manufacturer_Name() {
   return ManufacturerNames[ProcessorManufacturer];
 }
 
+#if CPUDETECT_X86_ASM
 #define ASM_RDTSC _asm _emit 0x0f _asm _emit 0x31
 
 static unsigned Calculate_Processor_Speed(__int64 &ticks_per_second) {
@@ -159,6 +172,28 @@ static unsigned Calculate_Processor_Speed(__int64 &ticks_per_second) {
   return unsigned(t / (elapsed * 1000));
 }
 
+#endif // CPUDETECT_X86_ASM
+
+#if !CPUDETECT_X86_ASM
+// Non-x86: there is no RDTSC. The engine's "processor ticks" are the high resolution
+// counter from QueryPerformanceCounter (see mpu.cpp), so report its frequency.
+void CPUDetectClass::Init_Processor_Speed() {
+  LARGE_INTEGER freq;
+  QueryPerformanceFrequency(&freq);
+  ProcessorTicksPerSecond = freq.QuadPart;
+  InvProcessorTicksPerSecond = 1.0 / double(ProcessorTicksPerSecond);
+  HasRDTSCInstruction = true; // "has a usable cycle counter"
+  ProcessorSpeed = 0;
+#ifdef __APPLE__
+  uint64_t hz = 0;
+  size_t len = sizeof(hz);
+  if (sysctlbyname("hw.cpufrequency_max", &hz, &len, nullptr, 0) == 0 && hz)
+    ProcessorSpeed = int(hz / 1000000);
+#endif
+  if (ProcessorSpeed == 0)
+    ProcessorSpeed = 3000; // Apple Silicon does not expose its clock; any modern CPU is "fast".
+}
+#else
 void CPUDetectClass::Init_Processor_Speed() {
   if (!Has_RDTSC_Instruction()) {
     ProcessorSpeed = 0;
@@ -183,6 +218,7 @@ void CPUDetectClass::Init_Processor_Speed() {
   ProcessorSpeed = total_speed / 6;
   InvProcessorTicksPerSecond = 1.0 / double(ProcessorTicksPerSecond);
 }
+#endif // CPUDETECT_X86_ASM
 
 void CPUDetectClass::Init_Processor_Manufacturer() {
   VendorID[0] = 0;
@@ -859,6 +895,10 @@ void CPUDetectClass::Init_Processor_String() {
 }
 
 void CPUDetectClass::Init_CPUID_Instruction() {
+#if !CPUDETECT_X86_ASM
+  HasCPUIDInstruction = false;
+}
+#else
   unsigned long cpuid_available = 0;
 
   // The pushfd/popfd commands are done using emits
@@ -887,6 +927,7 @@ done:
       }
   HasCPUIDInstruction = !!cpuid_available;
 }
+#endif // CPUDETECT_X86_ASM
 
 void CPUDetectClass::Init_Processor_Features() {
   if (!CPUDetectClass::Has_CPUID_Instruction())
@@ -916,6 +957,29 @@ void CPUDetectClass::Init_Processor_Features() {
 }
 
 void CPUDetectClass::Init_Memory() {
+#ifndef _WIN32
+  // The engine stores these as 32-bit values (like GlobalMemoryStatus did); clamp to 4 GB.
+  uint64_t total = 0;
+#ifdef __APPLE__
+  size_t len = sizeof(total);
+  sysctlbyname("hw.memsize", &total, &len, nullptr, 0);
+  uint64_t avail = total / 2;
+  vm_statistics64_data_t vm;
+  mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+  if (host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t)&vm, &count) == KERN_SUCCESS)
+    avail = (uint64_t)(vm.free_count + vm.inactive_count) * (uint64_t)vm_page_size;
+#else
+  uint64_t avail = total / 2;
+#endif
+  auto clamp32 = [](uint64_t v) { return unsigned(v > 0xFFFFFFFFull ? 0xFFFFFFFFull : v); };
+  TotalPhysicalMemory = clamp32(total);
+  AvailablePhysicalMemory = clamp32(avail);
+  TotalPageMemory = TotalPhysicalMemory;
+  AvailablePageMemory = AvailablePhysicalMemory;
+  TotalVirtualMemory = 0xFFFFFFFFu;
+  AvailableVirtualMemory = 0xFFFFFFFFu;
+}
+#else
   MEMORYSTATUS mem;
   GlobalMemoryStatus(&mem);
   TotalPhysicalMemory = mem.dwTotalPhys;
@@ -925,8 +989,21 @@ void CPUDetectClass::Init_Memory() {
   TotalVirtualMemory = mem.dwTotalVirtual;
   AvailableVirtualMemory = mem.dwAvailVirtual;
 }
+#endif
 
 void CPUDetectClass::Init_OS() {
+#ifndef _WIN32
+  struct utsname info;
+  uname(&info);
+  unsigned major = 0, minor = 0, build = 0;
+  sscanf(info.release, "%u.%u.%u", &major, &minor, &build);
+  OSVersionNumberMajor = major;
+  OSVersionNumberMinor = minor;
+  OSVersionBuildNumber = build;
+  OSVersionPlatformId = 0;
+  OSVersionExtraInfo = info.sysname;
+}
+#else
   OSVERSIONINFO os;
   os.dwOSVersionInfoSize = sizeof(os);
   GetVersionEx(&os);
@@ -937,9 +1014,14 @@ void CPUDetectClass::Init_OS() {
   OSVersionPlatformId = os.dwPlatformId;
   OSVersionExtraInfo = os.szCSDVersion;
 }
+#endif
 
 bool CPUDetectClass::CPUID(unsigned &u_eax_, unsigned &u_ebx_, unsigned &u_ecx_, unsigned &u_edx_,
                            unsigned cpuid_type) {
+#if !CPUDETECT_X86_ASM
+  u_eax_ = u_ebx_ = u_ecx_ = u_edx_ = 0;
+  return false;
+#endif
   if (!Has_CPUID_Instruction())
     return false; // Most processors since 486 have CPUID...
 
@@ -948,6 +1030,7 @@ bool CPUDetectClass::CPUID(unsigned &u_eax_, unsigned &u_ebx_, unsigned &u_ecx_,
   unsigned u_ecx;
   unsigned u_edx;
 
+  #if CPUDETECT_X86_ASM
   __asm
       {
 		pushad
@@ -963,6 +1046,9 @@ bool CPUDetectClass::CPUID(unsigned &u_eax_, unsigned &u_ebx_, unsigned &u_ecx_,
 		popad
       }
 
+  #else
+  u_eax = u_ebx = u_ecx = u_edx = 0;
+#endif
   u_eax_ = u_eax;
   u_ebx_ = u_ebx;
   u_ecx_ = u_ecx;
@@ -1082,9 +1168,16 @@ void CPUDetectClass::Init_Processor_Log() {
 void CPUDetectClass::Init_Compact_Log() {
   StringClass work(0u, true);
 
+#ifdef _WIN32
   TIME_ZONE_INFORMATION time_zone;
   GetTimeZoneInformation(&time_zone);
   COMPACTLOG(("%d\t", time_zone.Bias));
+#else
+  time_t now = time(nullptr);
+  struct tm local;
+  localtime_r(&now, &local);
+  COMPACTLOG(("%d\t", int(-local.tm_gmtoff / 60))); // Win32 bias: UTC = local + bias (minutes)
+#endif
 
   OSInfoStruct os_info{};
   Get_OS_Info(os_info, OSVersionPlatformId, OSVersionNumberMajor, OSVersionNumberMinor, OSVersionBuildNumber);
@@ -1115,9 +1208,15 @@ public:
       CPUDetectClass::Init_Processor_Family();
       CPUDetectClass::Init_Processor_String();
       CPUDetectClass::Init_Processor_Features();
+#ifdef _WIN32
       CPUDetectClass::Init_Memory();
       CPUDetectClass::Init_OS();
+#endif
     }
+#ifndef _WIN32
+    CPUDetectClass::Init_Memory();
+    CPUDetectClass::Init_OS();
+#endif
     CPUDetectClass::Init_Processor_Speed();
 
     CPUDetectClass::Init_Processor_Log();

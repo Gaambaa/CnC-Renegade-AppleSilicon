@@ -36,6 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <cstdio>
+#include "staticmutex.h"
 
 #include "widestring.h"
 #include "win.h"
@@ -46,7 +47,7 @@
 
 int WideStringClass::m_UsedTempStringCount = 0;
 
-std::recursive_mutex WideStringClass::m_TempMutex;
+StaticRecursiveMutex WideStringClass::m_TempMutex;
 
 WCHAR WideStringClass::m_NullChar = 0;
 WCHAR *WideStringClass::m_EmptyString = &m_NullChar;

@@ -126,10 +126,10 @@ void WWDebug_DBWin32_Message_Handler(const char *message);
 ** The WWDEBUG_BREAK macro will cause the application to break into
 ** the debugger...
 */
-#ifdef WWDEBUG
+#if defined(_MSC_VER)
 #define WWDEBUG_BREAK _asm int 0x03
 #else
-#define WWDEBUG_BREAK _asm int 0x03
+#define WWDEBUG_BREAK __builtin_debugtrap()
 #endif
 
 /*

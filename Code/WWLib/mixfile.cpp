@@ -47,17 +47,20 @@
 /*
 **
 */
+// On-disk layout: these must stay 32-bit on every platform.
 typedef struct {
   char signature[4];
-  long header_offset;
-  long names_offset;
+  sint32 header_offset;
+  sint32 names_offset;
 
 } MIXFILE_HEADER;
 
 typedef struct {
-  long file_count;
+  sint32 file_count;
 
 } MIXFILE_DATA_HEADER;
+
+static_assert(sizeof(MIXFILE_HEADER) == 12, "MIX header must match the on-disk layout");
 
 /*
 **
@@ -106,6 +109,7 @@ MixFileFactoryClass::MixFileFactoryClass(const char *mix_filename, FileFactoryCl
     //	Read the array of data headers
     //
     if (IsValid) {
+      static_assert(sizeof(FileInfoStruct) == 12, "MIX file table entries are 12 bytes on disk");
       FileInfo.Resize(FileCount);
       int size = FileCount * sizeof(FileInfoStruct);
       IsValid = (file->Read(&FileInfo[0], size) == size);
@@ -385,11 +389,11 @@ MixFileCreator::MixFileCreator(const char *filename) {
   if (MixFile != NULL) {
     MixFile->Open(FileClass::WRITE);
     MixFile->Write("MIX1", 4);
-    long header_offset = 0;
+    sint32 header_offset = 0;
     MixFile->Write(&header_offset, sizeof(header_offset));
-    long names_offset = 0;
+    sint32 names_offset = 0;
     MixFile->Write(&names_offset, sizeof(names_offset));
-    long unused = 0;
+    sint32 unused = 0;
     MixFile->Write(&unused, sizeof(unused));
   }
 }

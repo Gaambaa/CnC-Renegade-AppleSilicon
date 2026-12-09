@@ -36,6 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "v3_rnd.h"
+#include <climits>
 #include "vector2.h"
 
 const float Vector3Randomizer::OOIntMax = 1.0f / (float)INT_MAX;

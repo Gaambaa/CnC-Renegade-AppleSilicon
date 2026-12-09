@@ -68,7 +68,8 @@
 #pragma warning(pop)
 #endif
 
-#ifdef _WINDOWS
+// The port keeps these globals: MainWindow is the platform window (see Platform/sdl).
+#if defined(_WINDOWS) || defined(REBEL_PORT)
 extern HINSTANCE ProgramInstance;
 extern HWND MainWindow;
 extern bool GameInFocus;

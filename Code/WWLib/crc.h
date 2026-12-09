@@ -48,8 +48,14 @@
 **	a method class. If it is called as a function (using the function operator), it will return
 **	the CRC value. There are other function operators to submit data for processing.
 */
+#include <cstdint>
+
 class CRCEngine {
 public:
+  // The engine works on 32-bit words. It used `long`, which is 64 bits on LP64 platforms and
+  // would change every checksum (network version checks compare them with Windows peers).
+  typedef std::int32_t Word;
+
   // Constructor for CRC engine (it can have an override initial CRC value).
   CRCEngine(long initial = 0) : CRC(initial), Index(0) { StagingBuffer.Composite = 0; };
 
@@ -68,9 +74,9 @@ public:
 protected:
   bool Buffer_Needs_Data() const { return (Index != 0); };
 
-  long Value() const {
+  Word Value() const {
     if (Buffer_Needs_Data()) {
-      return (_lrotl(CRC, 1) + StagingBuffer.Composite);
+      return Word(_lrotl(std::uint32_t(CRC), 1) + std::uint32_t(StagingBuffer.Composite));
     }
     return (CRC);
   };
@@ -79,7 +85,7 @@ protected:
   **	Current accumulator of the CRC value. This value doesn't take into
   **	consideration any pending data in the staging buffer.
   */
-  long CRC;
+  Word CRC;
 
   /*
   **	This is the sub index into the staging buffer used to keep track of
@@ -93,8 +99,8 @@ protected:
   **	in preparation for additional data.
   */
   union {
-    long Composite;
-    char Buffer[sizeof(long)];
+    Word Composite;
+    char Buffer[sizeof(Word)];
   } StagingBuffer;
 };
 

@@ -267,6 +267,15 @@ void WWDebug_Assert_Fail(const char *expr, const char *file, int line) {
 
   } else {
 
+#ifndef _WIN32
+    // TODO(port): show an SDL message box with abort/retry/ignore.
+    fprintf(stderr, "Assert failed: %s (%s:%d)\n", expr, file, line);
+    if (IsDebuggerPresent()) {
+      WWDEBUG_BREAK;
+      return;
+    }
+    abort();
+#else
     /*
     // If the exception handler is try to quit the game then don't show an assert.
     */
@@ -289,6 +298,7 @@ void WWDebug_Assert_Fail(const char *expr, const char *file, int line) {
       _asm int 3;
       return;
     }
+#endif
   }
 }
 #endif
@@ -410,6 +420,10 @@ void WWDebug_Profile_Stop(const char *title) {
  *   10/30/98    BMG : Created.                                                                *
  *=============================================================================================*/
 void WWDebug_DBWin32_Message_Handler(const char *str) {
+#ifndef _WIN32
+  // No DBWIN32 viewer outside Windows: send it to stderr instead.
+  OutputDebugStringA(str);
+#else
 
   HANDLE heventDBWIN; /* DBWIN32 synchronization object */
   HANDLE heventData;  /* data passing synch object */
@@ -461,6 +475,7 @@ void WWDebug_DBWin32_Message_Handler(const char *str) {
   CloseHandle(hSharedFile);
   CloseHandle(heventData);
   CloseHandle(heventDBWIN);
+#endif
 
 }
 #endif // WWDEBUG

@@ -40,19 +40,33 @@
 #ifndef BITTYPE_H
 #define BITTYPE_H
 
-typedef unsigned char uint8;
-typedef unsigned short uint16;
+#include <cstdint>
+
+// Fixed-size types. These used to be `long` based, which is 64 bits on LP64 platforms
+// (macOS, iOS, Linux) and silently broke every on-disk and on-wire structure.
+typedef std::uint8_t uint8;
+typedef std::uint16_t uint16;
+#ifdef _WIN32
+// Unchanged on Windows (long is 32 bits there) so DWORD/uint32 stay interchangeable.
 typedef unsigned long uint32;
+typedef signed long sint32;
+#else
+typedef std::uint32_t uint32;
+typedef std::int32_t sint32;
+#endif
 typedef unsigned int uint;
 
-typedef signed char sint8;
-typedef signed short sint16;
-typedef signed long sint32;
+typedef std::int8_t sint8;
+typedef std::int16_t sint16;
 typedef signed int sint;
+
+static_assert(sizeof(uint32) == 4 && sizeof(sint32) == 4, "uint32/sint32 must be 32 bits");
 
 typedef float float32;
 typedef double float64;
 
+#ifdef _WIN32
+// Must match <windows.h> exactly.
 typedef unsigned long DWORD;
 typedef unsigned short WORD;
 typedef unsigned char BYTE;
@@ -61,5 +75,6 @@ typedef unsigned short USHORT;
 typedef const char *LPCSTR;
 typedef unsigned int UINT;
 typedef unsigned long ULONG;
+#endif // other platforms: provided by Platform/compat/rebel_compat.h
 
 #endif // BITTYPE_H

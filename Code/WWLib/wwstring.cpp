@@ -36,6 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <cstdio>
+#include "staticmutex.h"
 
 #include "wwstring.h"
 #include "win.h"
@@ -45,7 +46,7 @@
 //	Static member initialzation
 ///////////////////////////////////////////////////////////////////
 
-std::recursive_mutex StringClass::m_Mutex;
+StaticRecursiveMutex StringClass::m_Mutex;
 
 TCHAR StringClass::m_NullChar = 0;
 TCHAR *StringClass::m_EmptyString = &m_NullChar;
@@ -100,7 +101,7 @@ void StringClass::Get_String(const size_t length, const bool is_temp) {
         //
         //	Grab this unused buffer for our string
         //
-        unsigned temp_string = reinterpret_cast<unsigned>(m_TempStrings);
+        uintptr_t temp_string = reinterpret_cast<uintptr_t>(m_TempStrings);
         temp_string += MAX_TEMP_BYTES * MAX_TEMP_STRING;
         temp_string &= ~(MAX_TEMP_BYTES * MAX_TEMP_STRING - 1);
         temp_string += index * MAX_TEMP_BYTES;
@@ -184,8 +185,8 @@ void StringClass::Uninitialised_Grow(const size_t length) {
 void StringClass::Free_String() {
   if (m_Buffer != m_EmptyString) {
 
-    unsigned buffer_base = reinterpret_cast<unsigned>(m_Buffer - sizeof(StringClass::HEADER));
-    unsigned temp_base = reinterpret_cast<unsigned>(m_TempStrings + MAX_TEMP_BYTES * MAX_TEMP_STRING);
+    uintptr_t buffer_base = reinterpret_cast<uintptr_t>(m_Buffer - sizeof(StringClass::HEADER));
+    uintptr_t temp_base = reinterpret_cast<uintptr_t>(m_TempStrings + MAX_TEMP_BYTES * MAX_TEMP_STRING);
 
     if ((buffer_base >> 11) == (temp_base >> 11)) {
       m_Buffer[0] = 0;

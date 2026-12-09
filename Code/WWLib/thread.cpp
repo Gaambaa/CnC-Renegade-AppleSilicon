@@ -75,8 +75,19 @@ void __cdecl ThreadClass::Internal_Thread_Function(void *params) {
 void ThreadClass::Execute() {
   WWASSERT(!handle); // Only one thread at a time!
 #ifdef _UNIX
-                     // assert(0);
-  return;
+  // A placeholder marks the thread as running before it can start: the thread clears handle
+  // when it finishes, and that must not be undone by storing the real handle afterwards.
+  const unsigned long starting = 1;
+  handle = starting;
+  HANDLE h = CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(Internal_Thread_Function), this, 0,
+                          nullptr);
+  if (h == nullptr) {
+    handle = 0;
+    WWDEBUG_SAY(("ThreadClass::Execute: could not start thread %s\n", ThreadName));
+    return;
+  }
+  __sync_bool_compare_and_swap(&handle, starting, reinterpret_cast<unsigned long>(h));
+  WWDEBUG_SAY(("ThreadClass::Execute: Started thread %s\n", ThreadName));
 #else
   handle = reinterpret_cast<unsigned long>(
       CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(Internal_Thread_Function), this, 0, nullptr));
@@ -98,8 +109,17 @@ void ThreadClass::Set_Priority(int priority) {
 
 void ThreadClass::Stop(unsigned ms) {
 #ifdef _UNIX
-  // assert(0);
-  return;
+  // Threads cannot be killed safely with pthreads: ask it to stop (running = false) and wait.
+  running = false;
+  unsigned time = TIMEGETTIME();
+  bool warned = false;
+  while (handle) {
+    if (!warned && (TIMEGETTIME() - time) > ms) {
+      WWDEBUG_SAY(("ThreadClass::Stop: thread %s did not stop within %u ms, still waiting\n", ThreadName, ms));
+      warned = true;
+    }
+    Sleep(1);
+  }
 #else
   running = false;
   unsigned time = TIMEGETTIME();
@@ -122,7 +142,7 @@ HANDLE test_event = ::CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
 void ThreadClass::Switch_Thread() {
 #ifdef _UNIX
-  return;
+  Sleep(1);
 #else
   //	::SwitchToThread ();
   ::WaitForSingleObject(test_event, 1);
@@ -133,7 +153,7 @@ void ThreadClass::Switch_Thread() {
 // Return calling thread's unique thread id
 unsigned ThreadClass::_Get_Current_Thread_ID() {
 #ifdef _UNIX
-  return 0;
+  return (unsigned)GetCurrentThreadId();
 #else
   return GetCurrentThreadId();
 #endif

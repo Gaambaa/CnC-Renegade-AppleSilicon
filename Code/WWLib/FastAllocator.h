@@ -216,7 +216,7 @@ protected:
     enum { size = 8 * 1024 - 16 };
 
     Chunk *next;
-    char mem[size];
+    alignas(16) char mem[size]; // keeps every element 16-byte aligned (ALLOC_STEP is 16)
   };
   Chunk *chunks;
   unsigned int esize;
@@ -325,6 +325,9 @@ WWINLINE void FastFixedAllocator::grow() {
 //
 class FastAllocatorGeneral {
   enum { MAX_ALLOC_SIZE = 2048, ALLOC_STEP = 16 };
+  // Each block starts with its size. On 64-bit targets that header is padded to 16 bytes so
+  // the pointer handed out keeps malloc's alignment (doubles, pointers, SIMD, mutexes).
+  enum { HEADER_SIZE = sizeof(void *) > 4 ? 16 : sizeof(unsigned int) };
 
 public:
   FastAllocatorGeneral();
@@ -391,7 +394,7 @@ WWINLINE void *FastAllocatorGeneral::Alloc(unsigned int n) {
   // We actually allocate n+4 bytes. We store the # allocated
   // in the first 4 bytes, and return the ptr to the rest back
   // to the user.
-  n += sizeof(unsigned int);
+  n += HEADER_SIZE;
 #ifdef MEMORY_OVERWRITE_TEST
   n += sizeof(unsigned int);
 #endif
@@ -417,8 +420,8 @@ WWINLINE void *FastAllocatorGeneral::Alloc(unsigned int n) {
 #endif
 
   re_entrancy--;
-  *((unsigned int *)pMemory) = n;       // Write modified (augmented by 4) count into first four bytes.
-  return ((unsigned int *)pMemory) + 1; // return ptr to bytes after it back to user.
+  *((unsigned int *)pMemory) = n;                     // Write the augmented count into the header.
+  return static_cast<char *>(pMemory) + HEADER_SIZE; // return ptr to bytes after it back to user.
 }
 
 // ----------------------------------------------------------------------------
@@ -429,7 +432,7 @@ WWINLINE void *FastAllocatorGeneral::Alloc(unsigned int n) {
 
 WWINLINE void FastAllocatorGeneral::Free(void *pAlloc) {
   if (pAlloc) {
-    unsigned int *n = ((unsigned int *)pAlloc) - 1; // Subtract four bytes and the count is stored there.
+    unsigned int *n = (unsigned int *)((char *)pAlloc - HEADER_SIZE); // The count is stored in the header.
 
 #ifdef MEMORY_OVERWRITE_TEST
     WWASSERT(*((unsigned int *)((char *)n + *n) - 1) == 0xabbac0de);
@@ -459,8 +462,9 @@ WWINLINE void *FastAllocatorGeneral::Realloc(void *pAlloc, unsigned int n) {
   if (n) {
     void *const pNewAlloc = Alloc(n); // Allocate the new memory. This never fails.
     if (pAlloc) {
-      n = *(((unsigned int *)pAlloc) - 1); // Subtract four bytes and the count is stored there.
-      ::memcpy(pNewAlloc, pAlloc, n);      // Copy the old memory into the new memory.
+      // The header holds the old block size including the header itself; copy only what fits.
+      unsigned int old_size = *(unsigned int *)((char *)pAlloc - HEADER_SIZE) - HEADER_SIZE;
+      ::memcpy(pNewAlloc, pAlloc, old_size < n ? old_size : n);
       Free(pAlloc);                        // Delete the old memory.
     }
     return pNewAlloc;

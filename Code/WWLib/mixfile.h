@@ -51,6 +51,7 @@
 #endif
 
 #include "vector.h"
+#include "bittype.h"
 
 class FileClass;
 
@@ -99,9 +100,9 @@ private:
     bool operator==(const FileInfoStruct &src) { return false; }
     bool operator!=(const FileInfoStruct &src) { return true; }
 
-    unsigned long CRC;    // CRC code for embedded file.
-    unsigned long Offset; // Offset from start of data section.
-    unsigned long Size;   // Size of data subfile.
+    uint32 CRC;    // CRC code for embedded file.
+    uint32 Offset; // Offset from start of data section.
+    uint32 Size;   // Size of data subfile.
   };
 
   struct AddInfoStruct {
@@ -145,9 +146,9 @@ private:
     bool operator==(const FileInfoStruct &src) { return false; }
     bool operator!=(const FileInfoStruct &src) { return true; }
 
-    unsigned long CRC;    // CRC code for embedded file.
-    unsigned long Offset; // Offset from start of data section.
-    unsigned long Size;   // Size of data subfile.
+    uint32 CRC;    // CRC code for embedded file.
+    uint32 Offset; // Offset from start of data section.
+    uint32 Size;   // Size of data subfile.
     StringClass Filename;
   };
 

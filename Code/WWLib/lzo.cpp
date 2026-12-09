@@ -38,6 +38,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <cstdlib>
+#include "staticmutex.h"
 
 #include <mutex>
 
@@ -50,7 +51,7 @@
 lzo_byte LZOCompressor::WorkBuffer[LZO1X_MEM_COMPRESS + 1];
 lzo_byte *LZOCompressor::EOWorkBuffer = &(LZOCompressor::WorkBuffer[LZO1X_MEM_COMPRESS + 1]);
 
-static std::recursive_mutex mutex;
+static StaticRecursiveMutex mutex;
 
 #define BUFFER_OVERRUN_TEST_VALUE ((char)0x7d)
 

@@ -42,6 +42,28 @@
 #include "always.h"
 #include "win.h"
 #include "mpu.h"
+#include "cpudetect.h"
+
+#ifndef _WIN32
+// Portable version: the "CPU clock" is the high resolution counter (nanoseconds).
+// Callers only use it for relative timings and profiling.
+unsigned long Get_CPU_Rate(unsigned long &high) {
+  LARGE_INTEGER freq;
+  QueryPerformanceFrequency(&freq);
+  high = (unsigned long)((uint64_t)freq.QuadPart >> 32);
+  return (unsigned long)((uint64_t)freq.QuadPart & 0xFFFFFFFFu);
+}
+
+unsigned long Get_CPU_Clock(unsigned long &high) {
+  LARGE_INTEGER counter;
+  QueryPerformanceCounter(&counter);
+  high = (unsigned long)((uint64_t)counter.QuadPart >> 32);
+  return (unsigned long)((uint64_t)counter.QuadPart & 0xFFFFFFFFu);
+}
+
+int Get_RDTSC_CPU_Speed() { return CPUDetectClass::Get_Processor_Speed(); }
+
+#else // _WIN32
 
 typedef union {
   LARGE_INTEGER LargeInt;
@@ -250,3 +272,5 @@ int Get_RDTSC_CPU_Speed() {
 
   return (norm_freq);
 }
+
+#endif // _WIN32

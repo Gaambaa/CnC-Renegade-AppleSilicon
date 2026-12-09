@@ -120,7 +120,9 @@ void SimpleFileFactoryClass::Append_Sub_Directory(const std::filesystem::path& s
 **
 */
 FileClass *SimpleFileFactoryClass::Get_File(char const *filename) {
-  std::filesystem::path new_name;
+  // Default to the name as given: absolute paths and an empty search path used to end up
+  // with an empty file name.
+  std::filesystem::path new_name = filename;
   RawFileClass *file = new BufferedFileClass(); // new RawWritingFileClass();
   assert(file);
 

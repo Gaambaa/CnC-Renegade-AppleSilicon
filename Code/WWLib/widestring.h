@@ -38,6 +38,7 @@
 #pragma once
 
 #include <mutex>
+#include "staticmutex.h"
 
 #include <cwchar>
 
@@ -61,6 +62,11 @@ public:
   //	Public constructors/destructors
   ////////////////////////////////////////////////////////////
   WideStringClass(size_t initial_len = 0, bool hint_temporary = false);
+#if SIZE_MAX != UINT_MAX
+  // 64-bit: keeps calls like WideStringClass(0u, true) unambiguous (WCHAR is an integer type).
+  WideStringClass(unsigned int initial_len, bool hint_temporary = false)
+      : WideStringClass((size_t)initial_len, hint_temporary) {}
+#endif
   WideStringClass(const WideStringClass &string, bool hint_temporary = false);
   WideStringClass(const WCHAR *string, bool hint_temporary = false);
   WideStringClass(WCHAR ch, bool hint_temporary = false);
@@ -175,7 +181,7 @@ private:
   static WCHAR *m_ResTempPtr[MAX_TEMP_STRING];
 
   static int m_UsedTempStringCount;
-  static std::recursive_mutex m_TempMutex;
+  static StaticRecursiveMutex m_TempMutex;
 
   static WCHAR m_NullChar;
   static WCHAR *m_EmptyString;

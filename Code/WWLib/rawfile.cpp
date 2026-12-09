@@ -54,6 +54,24 @@
 
 #include "always.h"
 #include "rawfile.h"
+#ifdef _UNIX
+#include <sys/stat.h>
+#include <sys/time.h>
+
+// fopen() that refuses directories: CreateFile fails on them, and the engine relies on that (an
+// empty file name resolves to the data directory itself).
+static FILE *Open_Regular_File(const char *name, const char *mode) {
+  FILE *f = fopen(name, mode);
+  struct stat st;
+  if (f != nullptr && fstat(fileno(f), &st) == 0 && S_ISDIR(st.st_mode)) {
+    fclose(f);
+    errno = EISDIR;
+    return nullptr;
+  }
+  return f;
+}
+#endif
+#include "wwdebug.h"
 
 #include <direct.h>
 #include <stddef.h>
@@ -284,10 +302,10 @@ char const *RawFileClass::Set_Name(char const *filename) {
 ** If this is a UNIX build, fix the filename from the DOS-like name passed in
 */
 #ifdef _UNIX
-  for (int i = 0; i < Filename.Length(); i++) {
+  // TODO(port): resolve names case-insensitively for case-sensitive file systems (iOS).
+  for (int i = 0; i < Filename.Get_Length(); i++) {
     if (Filename[i] == '\\')
       Filename[i] = '/';
-    Filename[i] = tolower(Filename[i]); // don't preserve case
   }
 #endif
 
@@ -375,7 +393,7 @@ int RawFileClass::Open(int rights) {
 
     case READ:
 #ifdef _UNIX
-      Handle = fopen(Filename, "r");
+      Handle = Open_Regular_File(Filename, "rb");
 #else
       Handle = CreateFileA(Filename, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 #endif
@@ -383,7 +401,7 @@ int RawFileClass::Open(int rights) {
 
     case WRITE:
 #ifdef _UNIX
-      Handle = fopen(Filename, "w");
+      Handle = Open_Regular_File(Filename, "wb");
 #else
       Handle = CreateFileA(Filename, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 #endif
@@ -391,7 +409,11 @@ int RawFileClass::Open(int rights) {
 
     case READ | WRITE:
 #ifdef _UNIX
-      Handle = fopen(Filename, "w");
+      // Like OPEN_ALWAYS: keep existing contents ("w" would truncate the file).
+      Handle = Open_Regular_File(Filename, "r+b");
+      if (Handle == NULL_HANDLE) {
+        Handle = Open_Regular_File(Filename, "w+b");
+      }
 #else
       // SKB 5/13/99 use OPEN_ALWAYS instead of CREATE_ALWAYS so that files
       //					does not get destroyed.
@@ -470,7 +492,7 @@ bool RawFileClass::Is_Available(int forced) {
   for (;;) {
 
 #ifdef _UNIX
-    Handle = fopen(Filename, "r");
+    Handle = Open_Regular_File(Filename, "rb");
 #else
     Handle = CreateFileA(Filename, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 #endif
@@ -998,8 +1020,11 @@ unsigned long RawFileClass::Get_Date_Time() {
  *=============================================================================================*/
 bool RawFileClass::Set_Date_Time(unsigned long datetime) {
 #ifdef _UNIX
-  assert(0);
-  return (false);
+  // Same unit as Get_Date_Time() on Unix: seconds since the epoch (st_mtime).
+  struct timeval times[2];
+  times[0].tv_sec = times[1].tv_sec = (time_t)datetime;
+  times[0].tv_usec = times[1].tv_usec = 0;
+  return (utimes(Filename, times) == 0);
 #else
   if (RawFileClass::Is_Open()) {
     BY_HANDLE_FILE_INFORMATION info;
@@ -1086,7 +1111,12 @@ int RawFileClass::Raw_Seek(int pos, int dir) {
   }
 
 #ifdef _UNIX
-  pos = fseek(Handle, pos, dir);
+  // fseek() returns 0/-1, not the position like SetFilePointer does.
+  if (fseek(Handle, pos, dir) == 0) {
+    pos = (int)ftell(Handle);
+  } else {
+    pos = -1;
+  }
 #else
   switch (dir) {
   case SEEK_SET:

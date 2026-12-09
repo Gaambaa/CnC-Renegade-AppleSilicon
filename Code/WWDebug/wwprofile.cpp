@@ -81,7 +81,9 @@ unsigned WWProfile_Get_System_Time() { return TIMEGETTIME(); }
  *=============================================================================================*/
 inline void WWProfile_Get_Ticks(int64_t *ticks) {
 #ifdef _UNIX
-  *ticks = TIMEGETTIME();
+  LARGE_INTEGER counter;
+  QueryPerformanceCounter(&counter);
+  *ticks = counter.QuadPart;
 #else
   __asm
   {

@@ -81,6 +81,22 @@ using ThreadInfoType = struct tThreadInfoType {
   bool Main;
 };
 
+#else // !_MSC_VER
+
+/*
+** Non-Windows port: there are no SEH exception records. Crash reports come from the OS
+** (macOS crash reporter); these keep the callers compiling and do nothing.
+*/
+struct _EXCEPTION_POINTERS;
+inline int Exception_Handler(int, struct _EXCEPTION_POINTERS *) { return 0; }
+inline void Register_Thread_ID(unsigned long, const char *, bool = false) {}
+inline void Unregister_Thread_ID(unsigned long, const char *) {}
+inline void Register_Application_Exception_Callback(void (*)()) {}
+inline void Register_Application_Version_Callback(const char *(*)()) {}
+inline void Set_Exit_On_Exception(bool) {}
+inline bool Is_Trying_To_Exit() { return false; }
+inline unsigned long Get_Main_Thread_ID() { return 0; }
+
 #endif //_MSC_VER
 
 #endif // EXCEPT_H

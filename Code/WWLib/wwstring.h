@@ -38,6 +38,9 @@
 #pragma once
 
 #include <mutex>
+#include "staticmutex.h"
+#include <climits>
+#include <cstdint>
 
 #include "always.h"
 #include "win.h"
@@ -65,6 +68,11 @@ public:
   ////////////////////////////////////////////////////////////
   StringClass(bool hint_temporary);
   StringClass(size_t initial_len = 0, bool hint_temporary = false);
+#if SIZE_MAX != UINT_MAX
+  // On 64-bit targets `0u` no longer matches size_t exactly and would be ambiguous with TCHAR.
+  StringClass(unsigned int initial_len, bool hint_temporary = false)
+      : StringClass(static_cast<size_t>(initial_len), hint_temporary) {}
+#endif
   StringClass(const StringClass &string, bool hint_temporary = false);
   StringClass(const TCHAR *string, bool hint_temporary = false);
   StringClass(TCHAR ch, bool hint_temporary = false);
@@ -173,7 +181,7 @@ private:
   static unsigned ReservedMask;
   static char m_TempStrings[];
 
-  static std::recursive_mutex m_Mutex;
+  static StaticRecursiveMutex m_Mutex;
 
   static TCHAR m_NullChar;
   static TCHAR *m_EmptyString;

@@ -116,7 +116,13 @@ public:
   void Add(BYTE val, int type = NO_ENCODER) { Internal_Add(val, type); }
   void Add(USHORT val, int type = NO_ENCODER) { Internal_Add(val, type); }
   void Add(UINT val, int type = NO_ENCODER) { Internal_Add(val, type); }
+#ifdef _WIN32
   void Add(ULONG val, int type = NO_ENCODER) { Internal_Add(val, type); }
+#else
+  // ULONG is UINT here. `unsigned long` is 64-bit, but on the wire it stays 32-bit so
+  // packets match the Windows clients.
+  void Add(unsigned long val, int type = NO_ENCODER) { Internal_Add(static_cast<uint32>(val), type); }
+#endif
   void Add(char val, int type = NO_ENCODER) { Internal_Add(val, type); }
   void Add(int val, int type = NO_ENCODER) { Internal_Add(val, type); }
   void Add(float val, int type = NO_ENCODER) { Internal_Add(val, type); }
@@ -124,7 +130,16 @@ public:
 
   BYTE Get(BYTE &set_val, int type = NO_ENCODER) { return Internal_Get(set_val, type); }
   USHORT Get(USHORT &set_val, int type = NO_ENCODER) { return Internal_Get(set_val, type); }
+#ifdef _WIN32
   ULONG Get(ULONG &set_val, int type = NO_ENCODER) { return Internal_Get(set_val, type); }
+#else
+  unsigned long Get(unsigned long &set_val, int type = NO_ENCODER) {
+    uint32 wire = 0;
+    Internal_Get(wire, type);
+    set_val = wire;
+    return set_val;
+  }
+#endif
   UINT Get(UINT &set_val, int type = NO_ENCODER) { return Internal_Get(set_val, type); }
   char Get(char &set_val, int type = NO_ENCODER) { return Internal_Get(set_val, type); }
   int Get(int &set_val, int type = NO_ENCODER) { return Internal_Get(set_val, type); }

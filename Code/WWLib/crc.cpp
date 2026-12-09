@@ -40,6 +40,8 @@
 #include "always.h"
 #include "crc.h"
 
+#include <cstring>
+
 /***********************************************************************************************
  * CRCEngine::operator() -- Submits one byte of data to the CRC engine.                        *
  *                                                                                             *
@@ -61,7 +63,7 @@
 void CRCEngine::operator()(char datum) {
   StagingBuffer.Buffer[Index++] = datum;
 
-  if (Index == sizeof(long)) {
+  if (Index == sizeof(Word)) {
     CRC = Value();
     StagingBuffer.Composite = 0;
     Index = 0;
@@ -107,11 +109,13 @@ long CRCEngine::operator()(void const *buffer, int length) {
     **	Perform the fast 'bulk' processing by reading long word sized
     **	data blocks.
     */
-    long const *longptr = (long const *)dataptr;
-    int longcount = bytes_left / sizeof(long); // Whole 'long' elements remaining.
+    Word const *longptr = (Word const *)dataptr;
+    int longcount = bytes_left / sizeof(Word); // Whole 32-bit words remaining.
     while (longcount--) {
-      CRC = _lrotl(CRC, 1) + *longptr++;
-      bytes_left -= sizeof(long);
+      Word word;
+      memcpy(&word, longptr++, sizeof(word)); // may be unaligned
+      CRC = Word(_lrotl(std::uint32_t(CRC), 1) + std::uint32_t(word));
+      bytes_left -= sizeof(Word);
     }
 
     /*
