@@ -107,6 +107,22 @@ set(SOURCES
     #xsurface.cpp
 )
 
+if(NOT WIN32)
+    # Windows-only implementations and their portable replacements.
+    list(REMOVE_ITEM SOURCES
+        WWCOMUtil.cpp   # COM helpers, only used by Westwood Online
+        msgloop.cpp     # Win32 message pump
+        rcfile.cpp      # resources embedded in the .exe
+        registry.cpp    # Windows registry
+        verchk.cpp      # PE version resources
+    )
+    list(APPEND SOURCES
+        msgloop_port.cpp
+        registry_posix.cpp
+        verchk_port.cpp
+    )
+endif()
+
 add_library(WWLib STATIC ${SOURCES})
 target_include_directories(WWLib PUBLIC
     $<BUILD_INTERFACE:

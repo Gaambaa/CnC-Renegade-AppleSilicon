@@ -1,0 +1,22 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "macos-arm64",
+      "displayName": "macOS arm64 (port bring-up)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_OSX_ARCHITECTURES": "arm64"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "macos-arm64", "configurePreset": "macos-arm64" }
+  ],
+  "testPresets": [
+    { "name": "macos-arm64", "configurePreset": "macos-arm64", "output": { "outputOnFailure": true } }
+  ]
+}

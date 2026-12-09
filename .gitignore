@@ -66,3 +66,9 @@ git-hash.txt
 wwconfig_ids.rpt
 wwconfig_ids.h
 IDL_*.loc
+
+# Port bring-up build folder
+build-macos/
+
+# Python bytecode (Code/Platform/resources tools)
+__pycache__/

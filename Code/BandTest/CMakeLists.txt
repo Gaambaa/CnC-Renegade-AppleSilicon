@@ -1,3 +1,10 @@
+if(NOT WIN32)
+    # See BandTest_port.cpp: no raw sockets, the test always reports failure.
+    add_library(BandTest STATIC BandTest_port.cpp)
+    target_include_directories(BandTest PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
+    return()
+endif()
+
 set(SOURCES
     BandTest.cpp
     BandTest.rc

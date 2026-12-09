@@ -4,6 +4,11 @@ set(SOURCES
     stackdump.cpp
 )
 
+if(NOT WIN32)
+    list(REMOVE_ITEM SOURCES stackdump.cpp)   # dbghelp.dll based
+    list(APPEND SOURCES stackdump_posix.cpp)
+endif()
+
 add_library(WWUtil STATIC ${SOURCES})
 target_include_directories(WWUtil PUBLIC
     $<BUILD_INTERFACE:

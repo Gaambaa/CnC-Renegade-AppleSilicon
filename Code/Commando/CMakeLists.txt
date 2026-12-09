@@ -266,6 +266,29 @@ set(WOLAPI_SOURCES
     ../WOLAPI/WOLAPI_i.c
 )
 
+if(NOT WIN32)
+    # Westwood Online is compiled against stand-in COM/ATL headers (Platform/win32shim/
+    # rebel_com.h); without a COM runtime it reports "not installed" (servers are gone anyway).
+    set(REBEL_RC_SOURCES)
+    # Entry point and window/input layer (calls the game's WinMain).
+    find_package(SDL3 REQUIRED CONFIG)
+    list(APPEND Shell_SOURCES ${PROJECT_SOURCE_DIR}/Code/Platform/sdl/rebel_sdl_main.cpp)
+    # The menus and dialogs are DLGTEMPLATE resources: compile chat.rc's DIALOGs into C++.
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(REBEL_RC_TOOL ${PROJECT_SOURCE_DIR}/Code/Platform/resources/rc_dialogs.py)
+    set(REBEL_RC_DIALOGS ${CMAKE_CURRENT_BINARY_DIR}/chat_rc_dialogs.cpp)
+    add_custom_command(
+        OUTPUT ${REBEL_RC_DIALOGS}
+        COMMAND Python3::Interpreter ${REBEL_RC_TOOL} ${CMAKE_CURRENT_SOURCE_DIR}/chat.rc ${REBEL_RC_DIALOGS}
+        DEPENDS ${REBEL_RC_TOOL} ${CMAKE_CURRENT_SOURCE_DIR}/chat.rc
+                ${CMAKE_CURRENT_SOURCE_DIR}/resource.h ${CMAKE_CURRENT_SOURCE_DIR}/dialogresource.h
+        COMMENT "Compiling dialog resources from chat.rc"
+        VERBATIM)
+    list(APPEND Shell_SOURCES ${REBEL_RC_DIALOGS})
+else()
+    set(REBEL_RC_SOURCES chat.rc)
+endif()
+
 add_executable(Renegade WIN32
     ${Combat_SOURCES}
     ${GameModes_SOURCES}
@@ -282,7 +305,7 @@ add_executable(Renegade WIN32
     ${WOLAPI_SOURCES}
     ${WOLBrowser_SOURCES}
     ${WWOnline_SOURCES}
-    chat.rc
+    ${REBEL_RC_SOURCES}
 )
 target_include_directories(Renegade PUBLIC
     $<BUILD_INTERFACE:
@@ -318,6 +341,23 @@ target_link_libraries(Renegade PRIVATE
 target_compile_definitions(Renegade PRIVATE
     WINDOWS_IGNORE_PACKING_MISMATCH
 )
+if(NOT WIN32)
+    # The Westwood Online code includes the MIDL headers inside "namespace WOL { }"; the COM
+    # stand-ins they pull in must already be declared at global scope by then.
+    target_compile_options(Renegade PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include rebel_com.h>")
+    target_link_libraries(Renegade PRIVATE SDL3::SDL3)
+    # Direct3D 9 = DXVK native (meson build of REBEL_DXVK_SOURCE_DIR, see docs). The game
+    # loads it with LoadLibrary("D3D9.DLL"), which looks next to the executable.
+    set(REBEL_DXVK_D3D9_LIBRARY "${REBEL_DXVK_SOURCE_DIR}/build-macos/src/d3d9/libdxvk_d3d9.dylib"
+        CACHE FILEPATH "DXVK d3d9 library copied next to the game")
+    if(EXISTS "${REBEL_DXVK_D3D9_LIBRARY}")
+        add_custom_command(TARGET Renegade POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${REBEL_DXVK_D3D9_LIBRARY}"
+                    "$<TARGET_FILE_DIR:Renegade>/libdxvk_d3d9.dylib")
+    else()
+        message(WARNING "DXVK d3d9 not built (${REBEL_DXVK_D3D9_LIBRARY}); the game will stop at graphics init")
+    endif()
+endif()
 add_dependencies(Renegade GetGitHash Scripts)
 set_target_properties(Renegade PROPERTIES
     OUTPUT_NAME_DEBUG "RenegadeD"

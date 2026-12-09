@@ -129,6 +129,11 @@ set(SOURCES
     weaponview.cpp
 )
 
+if(NOT WIN32)
+    # DirectInput is replaced by events from the platform layer.
+    list(REMOVE_ITEM SOURCES directinput.cpp)
+    list(APPEND SOURCES directinput_port.cpp)
+endif()
 add_library(Combat STATIC ${SOURCES})
 target_include_directories(Combat PUBLIC
     $<BUILD_INTERFACE:

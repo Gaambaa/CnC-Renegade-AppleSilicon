@@ -43,6 +43,12 @@ set(SOURCES
     wwuiinput.cpp
 )
 
+if(NOT WIN32)
+    # No Windows IME: see IMEManager_port.cpp.
+    list(REMOVE_ITEM SOURCES IMEManager.cpp)
+    list(APPEND SOURCES IMEManager_port.cpp)
+endif()
+
 add_library(WWUi STATIC ${SOURCES})
 target_include_directories(WWUi PUBLIC
     $<BUILD_INTERFACE:
