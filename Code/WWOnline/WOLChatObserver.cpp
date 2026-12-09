@@ -51,14 +51,14 @@
 #include "WOLGameOptions.h"
 #include "WOLGame.h"
 #include "WOLErrorUtil.h"
-#include <WWLib\registry.h>
-#include <commando\_globals.h>
+#include <WWLib/registry.h>
+#include <commando/_globals.h>
 #include "systimer.h"
 #include "specialbuilds.h"
 #include "simplevec.h"
-#include "..\commando\cnetwork.h"
+#include "../commando/cnetwork.h"
 namespace WOL {
-#include <WOLAPI\chatdefs.h>
+#include <WOLAPI/chatdefs.h>
 }
 
 namespace WWOnline {
@@ -813,7 +813,7 @@ STDMETHODIMP ChatObserver::OnChannelJoin(HRESULT result, WOL::Channel *inChannel
   WWASSERT(inUser != NULL && "OnChannelJoin parameter error");
 
   struct in_addr addr;
-  addr.S_un.S_addr = inUser->ipaddr;
+  addr.s_addr = inUser->ipaddr; // s_addr is S_un.S_addr in Winsock
 
   WWDEBUG_SAY(
       ("WOL: User '%s' @ %s joining channel '%s'\n", (char *)inUser->name, inet_ntoa(addr), (char *)inChannel->name));

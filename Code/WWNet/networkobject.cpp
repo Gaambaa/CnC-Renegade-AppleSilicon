@@ -284,7 +284,7 @@ bool NetworkObjectClass::Belongs_To_Client(int client_id) const {
 //
 //	10/16/2001 2:45PM ST
 ////////////////////////////////////////////////////////////////
-unsigned long NetworkObjectClass::Get_Last_Update_Time(int client_id) const {
+uint32 NetworkObjectClass::Get_Last_Update_Time(int client_id) const {
   // Is this assert right? ST - 10/16/2001 2:44PM
   WWASSERT(client_id > 0 && client_id <= MAX_CLIENT_COUNT);
   return (UpdateInfo[client_id].LastUpdateTime);
@@ -314,7 +314,7 @@ unsigned short NetworkObjectClass::Get_Update_Rate(int client_id) const {
 //
 //	10/16/2001 2:45PM ST
 ////////////////////////////////////////////////////////////////
-void NetworkObjectClass::Set_Last_Update_Time(int client_id, unsigned long time) {
+void NetworkObjectClass::Set_Last_Update_Time(int client_id, uint32 time) {
   // Is this assert right? ST - 10/16/2001 2:44PM
   WWASSERT(client_id > 0 && client_id <= MAX_CLIENT_COUNT);
   UpdateInfo[client_id].LastUpdateTime = time;
@@ -518,7 +518,7 @@ void NetworkObjectClass::Set_Last_Clientside_Update_Time(ULONG time) {
 //	10/19/2001 12:19PM ST
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 int NetworkObjectClass::Get_Clientside_Update_Frequency() {
-  unsigned long time = TIMEGETTIME();
+  uint32 time = TIMEGETTIME();
 
   if (time - ClientsideUpdateFrequencySampleStartTime > CLIENT_SIDE_UPDATE_FREQUENCY_SAMPLE_PERIOD) {
     // Say 10 seconds if we don't know.

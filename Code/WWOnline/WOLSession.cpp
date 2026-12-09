@@ -1761,7 +1761,7 @@ void Session::RequestSquadInfoByID(unsigned long squadID) {
     wchar_t idString[34];
 
     // MAGICK NUMBER - 10 - squadID is base 10.
-    _itow(squadID, idString, 10);
+    swprintf(idString, sizeof(idString) / sizeof(idString[0]), L"%d", squadID);
 
     // Only add a request that is not already pending.
     const unsigned int count = mSquadRequests.size();

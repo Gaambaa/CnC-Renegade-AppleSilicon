@@ -36,6 +36,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
+#include "bittype.h"
+
 #ifndef _BWBALANCE_H
 
 class cConnection;
@@ -61,7 +63,7 @@ public:
   bool IsEnabled;
 
 private:
-  unsigned long Allocate_Bandwidth(float average_priority, int bw_adjust, unsigned long total_server_bbo);
+  uint32 Allocate_Bandwidth(float average_priority, int bw_adjust, uint32 total_server_bbo);
   void Allocate_Client_Structs(int num_structs);
   static void Adjust_Connection_Budget(cConnection *connection);
 
@@ -70,10 +72,10 @@ private:
   */
   struct ClientInfoStruct {
     float AveragePriority;
-    unsigned long MaxBpsDown;
-    unsigned long AllocatedBBO;
+    uint32 MaxBpsDown;
+    uint32 AllocatedBBO;
     bool IsLoading;
-    unsigned long ID;
+    uint32 ID;
     bool IsDone;
   };
 

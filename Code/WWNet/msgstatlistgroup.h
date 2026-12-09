@@ -31,6 +31,7 @@
 #ifndef MSGSTATLISTGROUP_H
 #define MSGSTATLISTGROUP_H
 
+#include "bittype.h"
 #include "msgstatlist.h"
 
 //-----------------------------------------------------------------------------

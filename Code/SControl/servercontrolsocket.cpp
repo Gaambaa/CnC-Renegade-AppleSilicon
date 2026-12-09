@@ -44,6 +44,9 @@
 #include <stdlib.h>
 #include "servercontrolsocket.h"
 #include "systimer.h"
+#ifdef _WIN32
+typedef int socklen_t; // BSD name for socket address lengths (int in Winsock)
+#endif
 
 /*
 ** All instances are tracked here.
@@ -294,7 +297,7 @@ void ServerControlSocketClass::Discard_Out_Buffers(void) {
  *=============================================================================================*/
 void ServerControlSocketClass::Clear_Socket_Error(void) {
   unsigned long error_code;
-  int length = 4;
+  socklen_t length = 4;
 
   if (Socket != INVALID_SOCKET) {
     getsockopt(Socket, SOL_SOCKET, SO_ERROR, (char *)&error_code, &length);
@@ -691,7 +694,7 @@ void *ServerControlSocketClass::Get_New_In_Buffer(void) {
 void ServerControlSocketClass::Service(void) {
   unsigned long bytes;
   struct sockaddr_in addr;
-  int addr_len;
+  socklen_t addr_len;
   WinsockBufferType *packet;
   int result;
   unsigned long timeout_check = TIMEGETTIME();

@@ -191,7 +191,7 @@ private:
   double MaxAcceptablePacketlossPc;
   cNetStats CombinedStats;
   cNetStats AveragedStats;
-  unsigned long ThisFrameTimeMs; // to avoid excess timeGetTime clls
+  uint32 ThisFrameTimeMs; // to avoid excess timeGetTime clls
   bool IsServer;                 // for C/S specific-code
   bool IsDedicatedServer;        // for C/S specific-code
   static BOOL IsFlowControlEnabled;
@@ -215,8 +215,8 @@ private:
   static UINT TotalCompressedBytesSent;
   static UINT TotalUncompressedBytesSent;
   cMsgStatList *PStatList;
-  unsigned long ExtraTimeoutTime;
-  unsigned long ExtraTimeoutTimeStarted;
+  uint32 ExtraTimeoutTime;
+  uint32 ExtraTimeoutTimeStarted;
   bool CanProcess;
 
   Accept_Handler AcceptHandler;
@@ -235,9 +235,9 @@ private:
   static int LatencyAddLow;
   static int LatencyAddHigh;
   static int CurrentLatencyAdd;
-  static unsigned long LastLatencyChange;
+  static uint32 LastLatencyChange;
   DynamicVectorClass<cPacket *> LaggedPackets;
-  DynamicVectorClass<unsigned long> LaggedPacketTimes;
+  DynamicVectorClass<uint32> LaggedPacketTimes;
   DynamicVectorClass<int> LaggedPacketRetCodes;
 #endif // WWDEBUG
 };

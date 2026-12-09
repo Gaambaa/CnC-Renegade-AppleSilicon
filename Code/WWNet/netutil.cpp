@@ -275,7 +275,7 @@ void cNetUtil::Address_To_String(LPSOCKADDR_IN p_address, char *str, UINT len, U
   char temp_str[1000];
 
   ::strcpy(temp_str, ::inet_ntoa(p_address->sin_addr));
-  port = ::ntohs(p_address->sin_port);
+  port = ntohs(p_address->sin_port);
 
   WWASSERT(::strlen(temp_str) <= len);
   ::strcpy(str, temp_str);
@@ -302,7 +302,7 @@ void cNetUtil::String_To_Address(LPSOCKADDR_IN p_address, LPCSTR str, USHORT por
 
   p_address->sin_family = AF_INET;
   p_address->sin_addr.s_addr = ::inet_addr(str);
-  p_address->sin_port = ::htons(port);
+  p_address->sin_port = htons(port);
 
   WWASSERT(p_address->sin_addr.s_addr != INADDR_NONE);
 }
@@ -384,7 +384,7 @@ void cNetUtil::Set_Socket_Buffer_Sizes(SOCKET sock, int new_size) {
   WWDEBUG_SAY(("cNetUtil::Set_Socket_Buffer_Sizes:\n"));
 
   int buffersize = 0;
-  int len = 0;
+  socklen_t len = 0;
 
   buffersize = 0;
   len = sizeof(int);
@@ -575,7 +575,7 @@ void cNetUtil::Create_Broadcast_Address(LPSOCKADDR_IN p_broadcast_address, USHOR
 
   p_broadcast_address->sin_family = AF_INET;
   p_broadcast_address->sin_addr.s_addr = INADDR_BROADCAST; // ::inet_addr("255.255.255.255");
-  p_broadcast_address->sin_port = ::htons(port);
+  p_broadcast_address->sin_port = htons(port);
 }
 
 //-------------------------------------------------------------------------------
@@ -585,7 +585,7 @@ void cNetUtil::Create_Local_Address(LPSOCKADDR_IN p_local_address, USHORT port) 
 
   p_local_address->sin_family = AF_INET;
   p_local_address->sin_addr.s_addr = INADDR_ANY;
-  p_local_address->sin_port = ::htons(port);
+  p_local_address->sin_port = htons(port);
 }
 
 //-------------------------------------------------------------------------------
@@ -614,11 +614,11 @@ bool cNetUtil::Get_Local_Address(LPSOCKADDR_IN p_local_address) {
 void cNetUtil::Lan_Servicing(const SOCKET &sock, LanPacketHandlerCallback p_callback) {
   int retcode;
 
-  unsigned long start_time = TIMEGETTIME();
+  uint32 start_time = TIMEGETTIME();
 
   do {
     cPacket packet;
-    int address_len = sizeof(SOCKADDR_IN);
+    socklen_t address_len = sizeof(SOCKADDR_IN);
 
     //
     // If we appear to crash INSIDE recvfrom then this tends to indicate
@@ -646,7 +646,7 @@ void cNetUtil::Lan_Servicing(const SOCKET &sock, LanPacketHandlerCallback p_call
     }
   } while (retcode != SOCKET_ERROR); // this will indicate no more data
 
-  unsigned long time_spent = TIMEGETTIME() - start_time;
+  uint32 time_spent = TIMEGETTIME() - start_time;
   if (time_spent > 100) {
     WWDEBUG_SAY(("*** cNetUtil::Lan_Servicing: Too much time (%d ms)) spent receiving lan packets.\n", time_spent));
   }

@@ -30,7 +30,11 @@
 #ifndef NETUTIL_H
 #define NETUTIL_H
 
+#include "bittype.h"
 #include <winsock.h>
+#ifdef _WIN32
+typedef int socklen_t; // BSD name for socket address lengths (int in Winsock)
+#endif
 
 #include "win.h"
 

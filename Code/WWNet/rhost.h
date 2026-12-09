@@ -119,8 +119,8 @@ public:
   void Increment_Reliable_Packet_Rcv_Id() { ReliablePacketRcvId++; }
   void Increment_Unreliable_Packet_Rcv_Id() { UnreliablePacketRcvId++; }
 
-  unsigned long Get_Last_Keepalive_Time_Ms() const { return LastKeepaliveTimeMs; }
-  void Set_Last_Keepalive_Time_Ms(unsigned long time_ms) { LastKeepaliveTimeMs = time_ms; }
+  uint32 Get_Last_Keepalive_Time_Ms() const { return LastKeepaliveTimeMs; }
+  void Set_Last_Keepalive_Time_Ms(uint32 time_ms) { LastKeepaliveTimeMs = time_ms; }
 
   SList<cPacket> &Get_Packet_List(int index) {
     WWASSERT(index >= 0 && index < 4);
@@ -144,13 +144,13 @@ public:
 
   void Set_Is_Loading(bool state);
   bool Get_Is_Loading() { return (IsLoading); }
-  bool Was_Recently_Loading(unsigned long time = 0) const;
+  bool Was_Recently_Loading(uint32 time = 0) const;
 
   void Set_Flood(bool state);
   bool Get_Flood() { return (ExpectPacketFlood); }
 
-  unsigned long Get_Creation_Time() { return (CreationTime); }
-  unsigned long Get_Total_Resends() { return (TotalResends); }
+  uint32 Get_Creation_Time() { return (CreationTime); }
+  uint32 Get_Total_Resends() { return (TotalResends); }
   void Increment_Resends() { TotalResends++; }
   void Set_Total_Resent_Packets_In_Queue(int resent_packets) { TotalResentPacketsInQueue = resent_packets; }
 
@@ -189,7 +189,7 @@ private:
   SList<cPacket> PacketList[4]; // list of all player objects
   int ListMax[4];
   int ListProcessingTime[4];
-  unsigned long LastKeepaliveTimeMs;
+  uint32 LastKeepaliveTimeMs;
   bool MustEvict;
   BOOL IsFlowControlEnabled;
   int LastServiceCount;
@@ -201,21 +201,21 @@ private:
   float AverageObjectPriority;
   bool IsLoading;
   bool ExpectPacketFlood;
-  unsigned long FloodTimer;
-  unsigned long WasLoading;
-  unsigned long TotalResends;
-  unsigned long CreationTime;
+  uint32 FloodTimer;
+  uint32 WasLoading;
+  uint32 TotalResends;
+  uint32 CreationTime;
   int PriorityUpdateCounter;
 
   //
   // Variables for detecting outgoing packet floods.
   //
-  unsigned long ExtendedAveragePingTime;
+  uint32 ExtendedAveragePingTime;
   int ExtendedAverageCount;
   int LastAveragePingTime;
   bool IsOutgoingFlooded;
   int TotalResentPacketsInQueue;
-  unsigned long NextOutgoingFloodActionTime;
+  uint32 NextOutgoingFloodActionTime;
   int NumOutgoingFloods;
 
   static bool AllowExtraModemBandwidthThrottling;

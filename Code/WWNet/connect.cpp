@@ -37,7 +37,9 @@
 #include "fromaddress.h"
 #include "msgstatlist.h"
 #include "wwprofile.h"
+#ifndef REBEL_NO_WOL
 #include "Commando/nat.h"
+#endif
 #include "packetmgr.h"
 #include "bwbalance.h"
 #include "packettype.h"
@@ -48,7 +50,7 @@
 int cConnection::LatencyAddLow = 0;
 int cConnection::LatencyAddHigh = 0;
 int cConnection::CurrentLatencyAdd = 0;
-unsigned long cConnection::LastLatencyChange = 0;
+uint32 cConnection::LastLatencyChange = 0;
 
 #endif // WWDEBUG
 
@@ -78,8 +80,8 @@ static constexpr int INVALID_RHOST_ID = -1;
  *=============================================================================================*/
 char *Addr_As_String(sockaddr_in *addr) {
   static char _string[128];
-  sprintf(_string, "%d.%d.%d.%d ; %d", (int)(addr->sin_addr.S_un.S_un_b.s_b1), (int)(addr->sin_addr.S_un.S_un_b.s_b2),
-          (int)(addr->sin_addr.S_un.S_un_b.s_b3), (int)(addr->sin_addr.S_un.S_un_b.s_b4), htonl((int)(addr->sin_port)));
+  sprintf(_string, "%d.%d.%d.%d ; %d", (int)(((const unsigned char *)&addr->sin_addr)[0]), (int)(((const unsigned char *)&addr->sin_addr)[1]),
+          (int)(((const unsigned char *)&addr->sin_addr)[2]), (int)(((const unsigned char *)&addr->sin_addr)[3]), htonl((int)(addr->sin_port)));
   return (_string);
 }
 // #endif //WWDEBUG
@@ -249,7 +251,7 @@ void cConnection::Init_As_Client(ULONG server_ip, USHORT server_port, unsigned s
   if (!cSinglePlayerData::Is_Single_Player()) {
     server_address.sin_family = AF_INET;
     server_address.sin_addr.s_addr = server_ip;
-    server_address.sin_port = ::htons(server_port);
+    server_address.sin_port = htons(server_port);
   }
 
   Init_As_Client(&server_address, my_port);
@@ -303,7 +305,9 @@ void cConnection::Init_As_Server(USHORT server_port, int max_players, bool is_de
     WWASSERT(num_tries < 50 && server_port <= MAX_SERVER_PORT);
 
     // Tell the firewall code that we started a new local server.
+#ifndef REBEL_NO_WOL
     WOLNATInterface.Set_Server(true);
+#endif
   }
 
   InitDone = true;
@@ -553,7 +557,7 @@ bool cConnection::Receive_Packet() {
   // See if there are any old packets with simulated lag whos time has come.
   //
   if (LaggedPacketTimes.Count()) {
-    unsigned long time_now = TIMEGETTIME();
+    uint32 time_now = TIMEGETTIME();
     for (int p = 0; p < LaggedPacketTimes.Count(); p++) {
       if (LaggedPacketTimes[p] <= time_now) {
         packet = *LaggedPackets[p];
@@ -597,7 +601,7 @@ bool cConnection::Receive_Packet() {
     if (LatencyAddLow || LatencyAddHigh) {
       cPacket *new_packet = new cPacket;
       *new_packet = packet;
-      unsigned long time = TIMEGETTIME();
+      uint32 time = TIMEGETTIME();
 
       const int latency_adjust_delay = 1000 * 10;
       if (time - LastLatencyChange > latency_adjust_delay) {
@@ -623,7 +627,9 @@ bool cConnection::Receive_Packet() {
   // Intercept packets intended for the firewall negotiation code.
   //
   if (packet.Get_Type() == PACKETTYPE_FIREWALL_PROBE) {
+#ifndef REBEL_NO_WOL
     WOLNATInterface.Intercept_Game_Packet(packet);
+#endif
     packet.Flush();
     WWDEBUG_SAY(("cConnection:: Packet transferred to WOLNAT interface\n"));
     return (true);
@@ -1098,7 +1104,7 @@ int cConnection::Low_Level_Send_Wrapper(cPacket &packet, LPSOCKADDR_IN p_address
       }
     }
 
-    // unsigned long bytes;
+    // uint32 bytes;
     // int result = ioctlsocket(Sock, FIONREAD, &bytes);
     // if (result == 0 && bytes != 0) {
     //	WWDEBUG_SAY(("ioctlsocket - bytes left to read = %d\n", bytes));
@@ -1224,7 +1230,7 @@ int cConnection::Low_Level_Receive_Wrapper(cPacket &packet) {
     ret_code = bytes;
 
 #if (0)
-    int address_size = sizeof(SOCKADDR_IN);
+    socklen_t address_size = sizeof(SOCKADDR_IN);
     ret_code = recvfrom(Sock, packet.Get_Data(), packet.Get_Max_Size(), 0,
                         (LPSOCKADDR)&packet.Get_From_Address_Wrapper()->FromAddress, &address_size);
 
@@ -1293,7 +1299,7 @@ void cConnection::Handle_Send_Resource_Failure(int rhost_id)
 
    int orgbuffersize;
    int newbuffersize;
-   int len;
+   socklen_t len;
 
         len = sizeof(int);
    WSA_CHECK(::getsockopt(Sock, SOL_SOCKET, SO_SNDBUF,
@@ -1629,7 +1635,7 @@ void cConnection::Send_Ack(LPSOCKADDR_IN p_address, int packet_id) {
     PRHost[addressee]->Get_Stats().StatSample[STAT_UByteSent] += packet.Get_Compressed_Size_Bytes();
   }
 
-  // unsigned long time = TIMEGETTIME() / 1000;
+  // uint32 time = TIMEGETTIME() / 1000;
   // WWDEBUG_SAY(("Sending ack at %d\n", time));
 
   Send_Packet_To_Address(packet, p_address);
@@ -1912,7 +1918,7 @@ DIE;
 
         // broken PRHost[rhost_id]->Set_List_Packet_Size(UNRELIABLE_RCV_LIST, 0);
 
-        unsigned long list_processing_start = TIMEGETTIME();
+        uint32 list_processing_start = TIMEGETTIME();
 
         for (SLNode<cPacket> *objnode = PRHost[rhost_id]->Get_Packet_List(UNRELIABLE_RCV_LIST).Head();
              objnode != nullptr; objnode = objnode->Next()) {
@@ -2425,7 +2431,7 @@ bool cConnection::Is_Time_To_Resend_Packet_To_Remote_Host(const cPacket *packet,
     return (false);
   }
 
-  unsigned long last_send_time = packet->Get_Send_Time();
+  uint32 last_send_time = packet->Get_Send_Time();
   if (last_send_time == cPacket::Get_Default_Send_Time()) {
     return (true);
   }
@@ -2456,7 +2462,7 @@ bool cConnection::Is_Time_To_Resend_Packet_To_Remote_Host(const cPacket *packet,
   //
   total_timeout = min(total_timeout, 3000.0f);
 
-  if (ThisFrameTimeMs - packet->Get_Send_Time() >= (unsigned long)total_timeout) {
+  if (ThisFrameTimeMs - packet->Get_Send_Time() >= (uint32)total_timeout) {
     // WWDEBUG_SAY(("Time to resend packet %d, age = %d, timeout = %d, resend count = %d\n", packet->Get_Id(),
     // (int)(ThisFrameTimeMs - packet->Get_Send_Time()), (int)total_timeout, packet->Get_Resend_Count()));
     return (true);
@@ -2478,7 +2484,7 @@ bool cConnection::Is_Packet_Too_Old(const cPacket *packet, cRemoteHost *rhost) {
     return (false);
   }
 
-  unsigned long timeout = 0;
+  uint32 timeout = 0;
 
   if (IsServer) {
 

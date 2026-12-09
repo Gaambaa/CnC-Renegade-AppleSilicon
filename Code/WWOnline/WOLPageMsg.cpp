@@ -37,7 +37,7 @@
 #include "WOLPageMsg.h"
 
 namespace WOL {
-#include <WOLAPI\chatdefs.h>
+#include <WOLAPI/chatdefs.h>
 }
 
 namespace WWOnline {

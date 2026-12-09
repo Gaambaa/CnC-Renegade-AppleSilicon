@@ -41,7 +41,7 @@
  ******************************************************************************/
 
 #include "WOLProduct.h"
-#include <WWLib\win.h>
+#include <WWLib/win.h>
 
 namespace WWOnline {
 

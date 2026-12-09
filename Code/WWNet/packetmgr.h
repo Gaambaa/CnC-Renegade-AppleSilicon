@@ -37,6 +37,7 @@
 
 #pragma once
 
+#include "bittype.h"
 #include <mutex>
 #include "wwdebug.h"
 #include "vector.h"
@@ -142,25 +143,25 @@ public:
   */
   void Reset_Stats();
   void Update_Stats(bool forced = false);
-  unsigned long Get_Total_Raw_Bandwidth_In() const;
-  unsigned long Get_Total_Raw_Bandwidth_Out() const;
-  unsigned long Get_Total_Compressed_Bandwidth_In() const;
-  unsigned long Get_Total_Compressed_Bandwidth_Out() const;
+  uint32 Get_Total_Raw_Bandwidth_In() const;
+  uint32 Get_Total_Raw_Bandwidth_Out() const;
+  uint32 Get_Total_Compressed_Bandwidth_In() const;
+  uint32 Get_Total_Compressed_Bandwidth_Out() const;
 
-  unsigned long Get_Raw_Bandwidth_In(SOCKADDR_IN *address);
-  unsigned long Get_Raw_Bandwidth_Out(SOCKADDR_IN *address);
-  unsigned long Get_Compressed_Bandwidth_In(SOCKADDR_IN *address);
-  unsigned long Get_Compressed_Bandwidth_Out(SOCKADDR_IN *address);
+  uint32 Get_Raw_Bandwidth_In(SOCKADDR_IN *address);
+  uint32 Get_Raw_Bandwidth_Out(SOCKADDR_IN *address);
+  uint32 Get_Compressed_Bandwidth_In(SOCKADDR_IN *address);
+  uint32 Get_Compressed_Bandwidth_Out(SOCKADDR_IN *address);
 
-  unsigned long Get_Raw_Bytes_Out(SOCKADDR_IN *address);
+  uint32 Get_Raw_Bytes_Out(SOCKADDR_IN *address);
 
-  void Set_Stats_Sampling_Frequency_Delay(unsigned long time_ms);
-  unsigned long Get_Stats_Sampling_Frequency_Delay() const { return (StatsFrequency); };
+  void Set_Stats_Sampling_Frequency_Delay(uint32 time_ms);
+  uint32 Get_Stats_Sampling_Frequency_Delay() const { return (StatsFrequency); };
 
   /*
   ** Class configuration.
   */
-  void Set_Flush_Frequency(unsigned long freq) { FlushFrequency = freq; };
+  void Set_Flush_Frequency(uint32 freq) { FlushFrequency = freq; };
   bool Toggle_Allow_Deltas() {
     AllowDeltas = !AllowDeltas;
     return (AllowDeltas);
@@ -174,7 +175,7 @@ public:
   //
   // TSS added 09/25/01
   //
-  unsigned long Get_Flush_Frequency() const { return FlushFrequency; }
+  uint32 Get_Flush_Frequency() const { return FlushFrequency; }
   bool Get_Allow_Deltas() const { return AllowDeltas; }
   bool Get_Allow_Combos() const { return AllowCombos; }
   void Disable_Optimizations();
@@ -215,25 +216,25 @@ private:
   ** Stats management.
   */
   struct BandwidthStatsStruct {
-    unsigned long IPAddress;
+    uint32 IPAddress;
     unsigned short Port;
-    unsigned long UncompressedBytesIn;
-    unsigned long UncompressedBytesOut;
-    unsigned long CompressedBytesIn;
-    unsigned long CompressedBytesOut;
-    unsigned long UncompressedBandwidthIn;
-    unsigned long UncompressedBandwidthOut;
-    unsigned long CompressedBandwidthIn;
-    unsigned long CompressedBandwidthOut;
+    uint32 UncompressedBytesIn;
+    uint32 UncompressedBytesOut;
+    uint32 CompressedBytesIn;
+    uint32 CompressedBytesOut;
+    uint32 UncompressedBandwidthIn;
+    uint32 UncompressedBandwidthOut;
+    uint32 CompressedBandwidthIn;
+    uint32 CompressedBandwidthOut;
 
     bool operator==(BandwidthStatsStruct const &stats) const;
     bool operator!=(BandwidthStatsStruct const &stats) const;
   };
-  int Get_Stats_Index(unsigned long ip_address, unsigned short port, bool can_create = true);
-  void Register_Packet_In(unsigned char *ip_address, unsigned short port, unsigned long compressed_size,
-                          unsigned long uncompressed_size);
-  void Register_Packet_Out(unsigned char *ip_address, unsigned short port, unsigned long compressed_size,
-                           unsigned long uncompressed_size);
+  int Get_Stats_Index(uint32 ip_address, unsigned short port, bool can_create = true);
+  void Register_Packet_In(unsigned char *ip_address, unsigned short port, uint32 compressed_size,
+                          uint32 uncompressed_size);
+  void Register_Packet_Out(unsigned char *ip_address, unsigned short port, uint32 compressed_size,
+                           uint32 uncompressed_size);
 
   /*
   ** Send buffers.
@@ -294,14 +295,14 @@ private:
   class ReceiveBufferClass {
   public:
     unsigned char ReceiveHoldingBuffer[600];
-    unsigned long ReceivePacketLength;
+    uint32 ReceivePacketLength;
   };
 
   int NumReceiveBuffers;
   ReceiveBufferClass *ReceiveBuffers;
 
   // unsigned char ReceiveHoldingBuffers[PACKET_MANAGER_RECEIVE_BUFFERS][600];
-  // unsigned long ReceivePacketLengths[PACKET_MANAGER_RECEIVE_BUFFERS];
+  // uint32 ReceivePacketLengths[PACKET_MANAGER_RECEIVE_BUFFERS];
   unsigned char ReceiveIPAddress[4];
   unsigned short ReceivePort;
   int NumReceivePackets;
@@ -311,19 +312,19 @@ private:
   /*
   ** Send timing.
   */
-  unsigned long LastSendTime;
-  unsigned long FlushFrequency;
+  uint32 LastSendTime;
+  uint32 FlushFrequency;
 
   /*
   ** Bandwidth measurement.
   */
   DynamicVectorClass<BandwidthStatsStruct> BandwidthList;
-  unsigned long TotalCompressedBandwidthIn;
-  unsigned long TotalCompressedBandwidthOut;
-  unsigned long TotalUncompressedBandwidthIn;
-  unsigned long TotalUncompressedBandwidthOut;
-  unsigned long StatsFrequency;
-  unsigned long LastStatsUpdate;
+  uint32 TotalCompressedBandwidthIn;
+  uint32 TotalCompressedBandwidthOut;
+  uint32 TotalUncompressedBandwidthIn;
+  uint32 TotalUncompressedBandwidthOut;
+  uint32 StatsFrequency;
+  uint32 LastStatsUpdate;
   bool ResetStatsIn;
   bool ResetStatsOut;
 

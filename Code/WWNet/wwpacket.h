@@ -70,7 +70,7 @@ public:
   void Set_Sender_Id(int sender_id);
   int Get_Sender_Id() const { return SenderId; }
   void Set_Send_Time();
-  unsigned long Get_Send_Time() const { return SendTime; }
+  uint32 Get_Send_Time() const { return SendTime; }
   void Clear_Resend_Count() { ResendCount = 0; }
   void Increment_Resend_Count() { ResendCount++; }
   int Get_Resend_Count() const { return ResendCount; }
@@ -79,14 +79,14 @@ public:
 #endif // WRAPPER_CRC
   void Set_Num_Sends(int num_sends);
   int Get_Num_Sends() const { return NumSends; }
-  unsigned long Get_First_Send_Time() const { return FirstSendTime; }
+  uint32 Get_First_Send_Time() const { return FirstSendTime; }
   static void Init_Encoder();
   static int Get_Ref_Count() { return RefCount; }
   static void Construct_Full_Packet(cPacket &full_packet, cPacket &src_packet);
   static void Construct_App_Packet(cPacket &packet, cPacket &full_packet);
   static USHORT Get_Packet_Header_Size() { return (PACKET_HEADER_SIZE); }
   // BYTE				Peek_Message_Type() const;
-  static unsigned long Get_Default_Send_Time() { return (DefSendTime); }
+  static uint32 Get_Default_Send_Time() { return (DefSendTime); }
 
 private:
 
@@ -96,14 +96,14 @@ private:
   static const int CRC_PLACEHOLDER;
 #endif // WRAPPER_CRC
   static const USHORT PACKET_HEADER_SIZE;
-  static const unsigned long DefSendTime;
+  static const uint32 DefSendTime;
 
   cFromAddress PFromAddressWrapper;
   BYTE Type;
   int Id;
   int SenderId;
-  unsigned long SendTime;
-  unsigned long FirstSendTime;
+  uint32 SendTime;
+  uint32 FirstSendTime;
   int ResendCount;
 #ifndef WRAPPER_CRC
   bool IsCrcCorrect;

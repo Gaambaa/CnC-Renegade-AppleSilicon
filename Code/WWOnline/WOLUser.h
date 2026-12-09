@@ -41,8 +41,8 @@
 #include <atlbase.h>
 #include "RefCounted.h"
 #include "RefPtr.h"
-#include <WWLib\Notify.h>
-#include <WWLib\WideString.h>
+#include <WWLib/Notify.h>
+#include <WWLib/WideString.h>
 #include "WOLChannel.h"
 #include "WOLSquad.h"
 #include "WOLLadder.h"

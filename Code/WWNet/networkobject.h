@@ -37,6 +37,7 @@
 
 #pragma once
 
+#include "bittype.h"
 #include "wwpacket.h"
 
 enum PACKET_TIER_ENUM {
@@ -180,9 +181,9 @@ public:
   //
   unsigned char Get_Frequent_Update_Export_Size() const { return (FrequentExportPacketSize); }
   void Set_Frequent_Update_Export_Size(unsigned char size) { FrequentExportPacketSize = size; }
-  unsigned long Get_Last_Update_Time(int client_id) const;
+  uint32 Get_Last_Update_Time(int client_id) const;
   unsigned short Get_Update_Rate(int client_id) const;
-  void Set_Last_Update_Time(int client_id, unsigned long time);
+  void Set_Last_Update_Time(int client_id, uint32 time);
   void Set_Update_Rate(int client_id, unsigned short rate);
 
   //
@@ -228,7 +229,7 @@ private:
   // Per client update information. Bandwidth will be allocated per object, per client.
   //
   struct PerClientUpdateInfoStruct {
-    unsigned long LastUpdateTime;
+    uint32 LastUpdateTime;
     unsigned short UpdateRate;
     BYTE ClientHintCount;
   } UpdateInfo[MAX_CLIENT_COUNT];
