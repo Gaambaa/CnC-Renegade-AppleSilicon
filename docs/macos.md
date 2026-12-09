@@ -72,24 +72,32 @@ CMake options:
   for the headers, but you still have to build `libdxvk_d3d9.dylib` with Meson.
 - `REBEL_AUDIO_BACKEND`: `sdl` (default) or `null` for a silent build.
 
-## Game data
+## Installing the game files
 
-The port needs the data from the Windows version, fully patched to 1.037: the `Data` folder
-containing `always.dat` and the `.mix` files. Both stores below sell that version:
+You need your own copy of the PC game, updated to patch 1.037. The versions sold today on the EA app
+and Steam (as part of *The Ultimate Collection*) already are. This repository does not include any
+game files and does not explain how to get them.
 
-- **EA app:** the Mac EA app only installs Mac games. Install the Windows EA app in a CrossOver bottle
-  and download Renegade there. The game does not need to run in CrossOver. The files end up in
-  `~/Library/Application Support/CrossOver/Bottles/<bottle>/drive_c/Program Files/EA Games/Renegade/`.
-- **Steam** ([app 2229890](https://store.steampowered.com/app/2229890/)): download the Windows depot with
-  `steamcmd +@sSteamCmdForcePlatformType windows +login <user> +app_update 2229890 +quit`.
+The port needs only one folder from that installation: **`Data`**. It holds `always.dat`, the
+campaign and multiplayer maps (`M01.mix`, `C&C_Field.mix`...) and the `Movies` folder. Nothing else
+from the Windows installation is used. Executables, DLLs and launchers stay where they are.
 
-Copy the `Data` folder to a directory of your own as `data`. On APFS, `cp -cR` makes the copy without
-using extra disk space:
+1. Create a folder for the game, for example `~/Games/Renegade`.
+2. Copy the `Data` folder from your installation into it, renamed to `data`:
 
-```sh
-mkdir -p ~/Games/Renegade
-cp -cR ".../EA Games/Renegade/Data" ~/Games/Renegade/data
-```
+   ```
+   ~/Games/Renegade/
+   └── data/
+       ├── always.dat
+       ├── always2.dat
+       ├── M01.mix ... M13.mix
+       ├── C&C_Field.mix ...
+       └── Movies/
+   ```
+
+   On an APFS disk, `cp -cR <your installation>/Data ~/Games/Renegade/data` makes the copy without
+   using extra space.
+3. Check that `~/Games/Renegade/data/always.dat` exists. That is the file the game looks for first.
 
 ## Running
 
@@ -97,10 +105,24 @@ cp -cR ".../EA Games/Renegade/Data" ~/Games/Renegade/data
 build-macos/bin/RenegadeD --game-dir ~/Games/Renegade
 ```
 
-- **Cmd+Enter** (or Alt+Enter) switches between fullscreen and a window. The window can be resized,
-  and the picture scales to it.
+`--game-dir` is the folder that *contains* `data`, not `data` itself. You can set `REBEL_GAME_DIR`
+instead.
+
+- The game starts in fullscreen at your display's resolution. **Cmd+Enter** (or Alt+Enter)
+  switches between fullscreen and a window. The window can be resized, and the picture scales to it.
 - Settings that Windows keeps in the registry are saved in
-  `~/Library/Application Support/CnC_Rebel/registry.ini`.
+  `~/Library/Application Support/CnC_Rebel/registry.ini`. Delete that file to go back to the
+  defaults.
+- Intro and mission movies are skipped: Bink playback is not done yet.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| "Cannot enter game folder" | The `--game-dir` path is wrong. It must be the folder that contains `data`. |
+| Black screen or missing textures and text | `data` is incomplete or from an unpatched version. Copy `Data` again from an installation updated to 1.037. |
+| The picture is too small or in the wrong place | Delete `registry.ini` (see above) so the game picks your display's resolution again. |
+| The game crashes | macOS keeps a report in Console → Crash Reports (`RenegadeD-*.ips`). Open an issue and attach it. |
 
 ### Environment variables
 

@@ -17,6 +17,13 @@ credits.
 
 ![Campaign, mission 1 on macOS](docs/images/campaign-mission1.jpg)
 
+**To play**, you need your own copy of the PC game (EA app or Steam, patch 1.037):
+
+1. Build the port ([instructions](docs/macos.md#building)). There are no ready-made downloads yet.
+2. Copy the `Data` folder from your installation to `~/Games/Renegade/data`
+   ([details](docs/macos.md#installing-the-game-files)).
+3. Run `build-macos/bin/RenegadeD --game-dir ~/Games/Renegade`.
+
 ## Development and Dependencies
 
 * Microsoft Visual C++ 2022
