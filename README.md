@@ -11,7 +11,7 @@ See [CHANGES.md](CHANGES.md) for full changelog.
 ## macOS (Apple Silicon)
 
 A native macOS port is in progress, roughly 70% of the way to a complete release. The menus, the
-campaign (mission 1 tested), multiplayer practice and sound work; Bink movies and an `.app` bundle
+campaign (mission 1 tested, with saving and loading), multiplayer practice and sound work; Bink movies and an `.app` bundle
 are not done yet. See [docs/macos.md](docs/macos.md) for the status, build and run instructions, and
 credits.
 

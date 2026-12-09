@@ -15,6 +15,9 @@ Work in progress: a native build for macOS on Apple Silicon. See [docs/macos.md]
   Single Player could not be opened.
 * Fix: crash when reading the WAV header of a streamed sound (menu clicks, purchases, announcements).
 * Fix: vehicle seat lists in saved data on 64-bit builds.
+* Fix: saved games. The save and config folders were created next to the executable, with
+  backslashes in their names, instead of in the game folder.
+* Fix: the load and save screens showed file times in UTC instead of local time.
 * Class objects passed to `...` (clang compiles them into a trap) are now a build error; the five
   that existed are fixed.
 

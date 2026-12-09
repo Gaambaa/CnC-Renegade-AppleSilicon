@@ -27,7 +27,7 @@ by how much each area matters for playing the game:
 | Menus and interface | 10 | 90% | Dialogs, text, mouse and keyboard work. Options pages are mostly untested. |
 | Sound and music | 10 | 85% | 2D, 3D and streamed sound with WAV, ADPCM and MP3. No Doppler or EAX. |
 | Window and input | 10 | 75% | Fullscreen, resizable window, mouse look and keyboard. Needs more play-testing; no gamepad. |
-| Single-player campaign | 15 | 60% | Mission 1 loads and plays (cinematic, then gameplay). The other missions and save/load are untested. |
+| Single-player campaign | 15 | 65% | Mission 1 plays, and saving and loading work. The other missions are untested. |
 | Multiplayer | 10 | 50% | Practice games work. LAN is untested; the original online service is gone. |
 | Movies (Bink) | 5 | 0% | Movies are skipped. |
 | Packaging | 5 | 10% | Runs from the build directory. No `.app` bundle, signing or release build yet. |
@@ -110,6 +110,7 @@ instead.
 
 - The game starts in fullscreen at your display's resolution. **Cmd+Enter** (or Alt+Enter)
   switches between fullscreen and a window. The window can be resized, and the picture scales to it.
+- Saved games go to `data/SAVE` inside the game folder, as on Windows.
 - Settings that Windows keeps in the registry are saved in
   `~/Library/Application Support/CnC_Rebel/registry.ini`. Delete that file to go back to the
   defaults.
@@ -138,7 +139,7 @@ instead.
 | `REBEL_PRACTICE_MAP=<map>.mix` | Start a practice game on that map from the main menu. |
 | `REBEL_SCREENSHOT=<frame>:<file.tga>` | Save that frame and log its draw count. Add `REBEL_SCREENSHOT_EXIT=1` to quit afterwards. |
 | `REBEL_ASSERT_BREAK=1` | Asserts stop the game. By default they print a backtrace and continue. |
-| `REBEL_AUTOCLICK="<frame>:<x>,<y>;<frame>:key=<name>"` | Click at game coordinates, or tap a key (SDL key name), at those frames. Used to test menu flows unattended. |
+| `REBEL_AUTOCLICK="<frame>:<x>,<y>;<frame>:key=<name>;<frame>:text=<chars>"` | Click at game coordinates, tap a key (SDL key name) or type text, at those frames. Used to test menu flows unattended. |
 
 `REBEL_SCREENSHOT` takes several captures: `REBEL_SCREENSHOT=300:a.tga,900:b.tga`. With
 `REBEL_SCREENSHOT_EXIT=1` the game quits after the last one.
