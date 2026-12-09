@@ -47,6 +47,9 @@ add_compile_options(
     -Wint-to-pointer-cast    # ...but keep the ones that matter for 64-bit
     -Wpointer-to-int-cast
     -Wshorten-64-to-32
+    # MSVC accepts class objects (safe_float and friends) in "..." arguments; clang compiles
+    # them into a trap that aborts at run time. Make each one a build error instead.
+    -Werror=non-pod-varargs
 )
 
 # Case-sensitive file systems (iOS, Linux) need exact header names; macOS is case-insensitive
