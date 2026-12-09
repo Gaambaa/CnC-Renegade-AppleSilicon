@@ -92,6 +92,11 @@ void ScriptManager::Init(void) {
   Load_Scripts("SCRIPTS.DLL"); // RELEASE
 #endif
 #endif
+  // A release build with debug messages (WWDEBUG and NDEBUG) asks for the profile library,
+  // but the build names its scripts library by configuration: fall back to the plain name.
+  if (hDLL == NULL) {
+    Load_Scripts("SCRIPTS.DLL");
+  }
 }
 
 /*
