@@ -38,10 +38,10 @@
 #define __DLGMPTEAMSELECT_H__
 
 #include "PlayerManager.h"
-#include <WWUi\MenuDialog.h>
-#include <WWLib\Notify.h>
-#include <WWLib\Signaler.h>
-#include <WWOnline\RefPtr.h>
+#include <WWUi/MenuDialog.h>
+#include <WWLib/Notify.h>
+#include <WWLib/Signaler.h>
+#include <WWOnline/RefPtr.h>
 #include "WOLGameInfo.h"
 
 namespace WWOnline {

@@ -28,7 +28,7 @@
 #include "resource.h"
 #include "vector.h"
 #include "rddesc.h"
-#include "..\..\combat\specialbuilds.h"
+#include "../../combat/specialbuilds.h"
 
 /*
 #ifdef MULTIPLAYERDEMO

@@ -37,7 +37,7 @@
 #ifndef __DLGMPCONNECT_H__
 #define __DLGMPCONNECT_H__
 
-#include <WWUi\PopupDialog.h>
+#include <WWUi/PopupDialog.h>
 
 class cGameData;
 

@@ -46,7 +46,7 @@
 #include "translatedb.h"
 #include "wwaudio.h"
 #include "messagewindow.h"
-#include <WWLib\widestring.h>
+#include <WWLib/widestring.h>
 #include "cncmodesettings.h"
 #include "floodprotectionmgr.h"
 

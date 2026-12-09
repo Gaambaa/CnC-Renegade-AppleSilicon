@@ -744,6 +744,12 @@ void Prog_End(void) {}
  *   11/6/2001 12:11PM ST : Created                                                            *
  *=============================================================================================*/
 void Set_Working_Directory(HINSTANCE instance) {
+#ifndef _WIN32
+  // The port's main() already entered the game folder (--game-dir / REBEL_GAME_DIR); the game
+  // data does not live next to the executable.
+  (void)instance;
+  return;
+#endif
   char path_to_exe[256];
   char drive[_MAX_DRIVE];
   char dir[_MAX_DIR];

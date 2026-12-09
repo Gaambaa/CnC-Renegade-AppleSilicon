@@ -28,7 +28,7 @@
 #ifndef __DLGMPCONNECTIONREFUSED_H__
 #define __DLGMPCONNECTIONREFUSED_H__
 
-#include <WWUi\PopupDialog.h>
+#include <WWUi/PopupDialog.h>
 
 class DlgMPConnectionRefused : public PopupDialogClass {
 public:

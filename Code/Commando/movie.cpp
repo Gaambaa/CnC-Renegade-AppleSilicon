@@ -141,6 +141,11 @@ void MovieGameModeClass::Start_Movie(const char *filename) {
   force_cd = false;
 #endif
 
+#ifndef _WIN32
+  // No CD drive to ask for: movies play when installed with the data (DATA/MOVIES).
+  force_cd = false;
+#endif
+
   //
   //	Play the movie (if it exists locally)
   //

@@ -90,7 +90,7 @@
 #include "dlgmpconnectionrefused.h"
 
 #include "Resource.h"
-#include <WWUi\DialogMgr.h>
+#include <WWUi/DialogMgr.h>
 #include "ffactory.h"
 #include "realcrc.h"
 
@@ -1317,7 +1317,7 @@ void cNetwork::Shell_Command(LPCSTR command) {
   WWASSERT(command != NULL);
 
   HINSTANCE hinst = ShellExecute(NULL, NULL, command, NULL, "", SW_SHOW);
-  if ((int)hinst <= 32) {
+  if ((intptr_t)hinst <= 32) {
     WWDEBUG_SAY(("Error: ShellExecute failed.\n"));
   }
 }

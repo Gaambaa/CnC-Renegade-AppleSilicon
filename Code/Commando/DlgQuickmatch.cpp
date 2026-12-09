@@ -43,10 +43,10 @@
 #include "gameinitmgr.h"
 #include "WOLJoinGame.h"
 #include "String_IDs.h"
-#include <WWTranslateDb\TranslateDB.h>
-#include <WWOnline\WaitCondition.h>
-#include <WWUi\ListCtrl.h>
-#include <WWDebug\WWDebug.h>
+#include <WWTranslateDb/TranslateDB.h>
+#include <WWOnline/WaitCondition.h>
+#include <WWUi/ListCtrl.h>
+#include <WWDebug/WWDebug.h>
 
 #ifdef _MSC_VER
 #pragma warning(push, 3)

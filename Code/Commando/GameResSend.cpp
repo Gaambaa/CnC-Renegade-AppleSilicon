@@ -96,7 +96,7 @@ void SendGameResults(unsigned long gameID, cGameData *theGame, SList<cPlayer> *p
   GetModuleFileName(NULL, filename, sizeof(filename));
   VS_FIXEDFILEINFO version;
   GetVersionInfo(filename, &version);
-  stats.Add_Field("VERS", version.dwFileVersionMS);
+  stats.Add_Field("VERS", (unsigned long)version.dwFileVersionMS);
 
   // Executable build date
   FILETIME createTime;

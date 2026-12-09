@@ -77,11 +77,11 @@
 ** I need to make this stuff static so that I can templatize the derived class and have all expansions use the same
 *data.
 */
-unsigned long GenericDataSafeClass::SimpleKey;
-unsigned long GenericDataSafeClass::HandleKey;
-unsigned long GenericDataSafeClass::Checksum;
-unsigned long GenericDataSafeClass::ShuffleDelay;
-unsigned long GenericDataSafeClass::SecurityCheckDelay;
+uint32 GenericDataSafeClass::SimpleKey;
+uint32 GenericDataSafeClass::HandleKey;
+uint32 GenericDataSafeClass::Checksum;
+uint32 GenericDataSafeClass::ShuffleDelay;
+uint32 GenericDataSafeClass::SecurityCheckDelay;
 DataSafeHandleClass GenericDataSafeClass::SentinelOne = 0;
 int GenericDataSafeClass::NumLists = 0;
 DataSafeEntryListClass *GenericDataSafeClass::Safe[MAX_DATASAFE_LISTS];
@@ -96,7 +96,7 @@ unsigned int GenericDataSafeClass::PreferredThread = GetCurrentThreadId();
 #endif // THREAD_SAFE_DATA_SAFE
 
 #ifdef WWDEBUG
-unsigned long GenericDataSafeClass::LastDump = TIMEGETTIME();
+uint32 GenericDataSafeClass::LastDump = TIMEGETTIME();
 int GenericDataSafeClass::NumSwaps = 0;
 int GenericDataSafeClass::NumFetches = 0;
 int GenericDataSafeClass::SlopCount = 0;
@@ -470,9 +470,9 @@ DataSafeEntryClass *GenericDataSafeClass::Get_Entry_By_Index(int list, int index
  *=============================================================================================*/
 void GenericDataSafeClass::Mem_Copy_Encrypt(void *dest, void *src, int size, bool do_checksum) {
   ds_assert((size % 4) == 0);
-  unsigned long temp;
-  unsigned long *s = (unsigned long *)src;
-  unsigned long *d = (unsigned long *)dest;
+  uint32 temp;
+  uint32 *s = (uint32 *)src;
+  uint32 *d = (uint32 *)dest;
 
   if (do_checksum) {
     for (int i = 0; i < (size / 4); i++) {
@@ -507,9 +507,9 @@ void GenericDataSafeClass::Mem_Copy_Encrypt(void *dest, void *src, int size, boo
  *=============================================================================================*/
 void GenericDataSafeClass::Mem_Copy_Decrypt(void *dest, void *src, int size, bool do_checksum) {
   ds_assert((size % 4) == 0);
-  unsigned long temp;
-  unsigned long *s = (unsigned long *)src;
-  unsigned long *d = (unsigned long *)dest;
+  uint32 temp;
+  uint32 *s = (uint32 *)src;
+  uint32 *d = (uint32 *)dest;
 
   if (do_checksum) {
     for (int i = 0; i < (size / 4); i++) {
@@ -542,9 +542,9 @@ void GenericDataSafeClass::Mem_Copy_Decrypt(void *dest, void *src, int size, boo
  * HISTORY:                                                                                    *
  *   6/19/2001 9:29PM ST : Created                                                             *
  *=============================================================================================*/
-void GenericDataSafeClass::Encrypt(void *data, int size, unsigned long key, bool do_checksum) {
+void GenericDataSafeClass::Encrypt(void *data, int size, uint32 key, bool do_checksum) {
   ds_assert((size % 4) == 0);
-  unsigned long *data_ptr = (unsigned long *)data;
+  uint32 *data_ptr = (uint32 *)data;
 
   if (do_checksum) {
     for (int i = 0; i < (size / 4); i++) {
@@ -575,9 +575,9 @@ void GenericDataSafeClass::Encrypt(void *data, int size, unsigned long key, bool
  * HISTORY:                                                                                    *
  *   6/19/2001 9:29PM ST : Created                                                             *
  *=============================================================================================*/
-void GenericDataSafeClass::Decrypt(void *data, int size, unsigned long key, bool do_checksum) {
+void GenericDataSafeClass::Decrypt(void *data, int size, uint32 key, bool do_checksum) {
   ds_assert((size % 4) == 0);
-  unsigned long *data_ptr = (unsigned long *)data;
+  uint32 *data_ptr = (uint32 *)data;
 
   if (do_checksum) {
     for (int i = 0; i < (size / 4); i++) {
@@ -912,7 +912,7 @@ void GenericDataSafeClass::Shuffle(bool forced) {
   /*
   ** Only check the time every n calls.
   */
-  static unsigned long _calls = 0;
+  static uint32 _calls = 0;
   _calls++;
   if (_calls < DATASAFE_TIME_CHECK_CALLS) {
     return;
@@ -922,14 +922,14 @@ void GenericDataSafeClass::Shuffle(bool forced) {
   /*
   ** Locals.
   */
-  unsigned long new_key;
-  unsigned long mod_key;
+  uint32 new_key;
+  uint32 mod_key;
   int i, j;
 
   /*
   ** We should only do this once in a while
   */
-  unsigned long time = TIMEGETTIME();
+  uint32 time = TIMEGETTIME();
 
   if (forced || time < ShuffleDelay || (time | ShuffleDelay) == 0 || (time - ShuffleDelay) > SHUFFLE_TIME) {
     // WWDEBUG_SAY(("Data Safe: Performing data shuffle and re-key\n"));
@@ -1284,7 +1284,7 @@ void GenericDataSafeClass::Dump_Safe_Stats(char *dump_buffer, int buffer_size) {
   /*
   ** Precalculate some stats.
   */
-  unsigned long time = TIMEGETTIME() - LastDump;
+  uint32 time = TIMEGETTIME() - LastDump;
   LastDump = TIMEGETTIME();
   time = time / 1000;
   int fetches_per_second = 0;
@@ -1329,7 +1329,7 @@ void GenericDataSafeClass::Dump_Safe_Stats(char *dump_buffer, int buffer_size) {
   ** Count the number of items currently stored in the data safe.
   */
   int count = 0;
-  unsigned long bytes = 0;
+  uint32 bytes = 0;
   for (int i = 0; i < NumLists; i++) {
     ds_assert(Safe[i] != NULL);
     if (Safe[i] != NULL) {
@@ -1349,7 +1349,7 @@ void GenericDataSafeClass::Dump_Safe_Stats(char *dump_buffer, int buffer_size) {
   /*
   ** Print out the percentage of safe capacity in use.
   */
-  unsigned long percent = (count * 100) / (MAX_DATASAFE_LISTS * MAX_ENTRIES_PER_LIST);
+  uint32 percent = (count * 100) / (MAX_DATASAFE_LISTS * MAX_ENTRIES_PER_LIST);
   sprintf(dump_ptr, "\n  Safe is %d percent full\n\n", percent);
   UPDATE_PTR;
 

@@ -138,6 +138,7 @@
 */
 #ifndef _ALWAYS_H
 #include "always.h"
+#include "bittype.h"
 #include <assert.h>
 #include <malloc.h>
 #include <memory.h>
@@ -240,7 +241,7 @@
 #define safe_unsigned_int unsigned int
 
 #define safe_long long
-#define safe_unsigned_long unsigned long
+#define safe_unsigned_long uint32
 
 #define safe_float float
 
@@ -378,7 +379,7 @@ public:
   /*
   ** Size of data.
   */
-  unsigned long Size;
+  uint32 Size;
 
   /*
   ** Is this a slop (fake, to allow swapping with only 1 real entry) entry?
@@ -463,7 +464,7 @@ public:
   ** A unique number used to match and assign type IDs. This can come from anywhere as long as it's different for every
   *type.
   */
-  unsigned long TypeCode;
+  uint32 TypeCode;
 
   /*
   ** This is the user friendly ID that is stored along with entries in the data safe and returned in the handle that's
@@ -552,8 +553,8 @@ protected:
   */
   static void Shuffle(bool forced = false);
   static void Swap_Entries(DataSafeEntryClass *first, DataSafeEntryClass *second, int type);
-  static void Encrypt(void *data, int size, unsigned long key = SimpleKey, bool do_checksum = true);
-  static void Decrypt(void *data, int size, unsigned long key = SimpleKey, bool do_checksum = true);
+  static void Encrypt(void *data, int size, uint32 key = SimpleKey, bool do_checksum = true);
+  static void Decrypt(void *data, int size, uint32 key = SimpleKey, bool do_checksum = true);
   static void Mem_Copy_Encrypt(void *dest, void *src, int size, bool do_checksum);
   static void Mem_Copy_Decrypt(void *dest, void *src, int size, bool do_checksum);
   static __forceinline void Security_Check(void);
@@ -634,12 +635,12 @@ protected:
   /*
   ** Simple key value used for xoring.
   */
-  static unsigned long SimpleKey;
+  static uint32 SimpleKey;
 
   /*
   ** Key used for encrypting handles.
   */
-  static unsigned long HandleKey;
+  static uint32 HandleKey;
 
   /*
   ** Number of valid entries in the Safe list.
@@ -656,17 +657,17 @@ protected:
   /*
   ** Integrity check.
   */
-  static unsigned long Checksum;
+  static uint32 Checksum;
 
   /*
   ** Shuffle delay.
   */
-  static unsigned long ShuffleDelay;
+  static uint32 ShuffleDelay;
 
   /*
   ** Security check delay.
   */
-  static unsigned long SecurityCheckDelay;
+  static uint32 SecurityCheckDelay;
 
   /*
   ** List of types that are stored in the data safe.
@@ -696,7 +697,7 @@ protected:
   ** Statistics - debug only.
   */
 #ifdef WWDEBUG
-  static unsigned long LastDump;
+  static uint32 LastDump;
   static int NumSwaps;
   static int NumFetches;
   static int SlopCount;
@@ -727,7 +728,7 @@ public:
     if (ptr) {
       void *temp = (void *)ptr;
       if (temp >= &ReturnList[0][0] && temp < &ReturnList[MAX_OBJECT_COPIES][0]) {
-        if (((unsigned long)temp - (unsigned long)(&ReturnList[0][0])) % sizeof(T) == 0) {
+        if (((uintptr_t)temp - (uintptr_t)(&ReturnList[0][0])) % sizeof(T) == 0) {
           return (true);
         }
       }
@@ -754,8 +755,8 @@ private:
   /*
   ** Type identification.
   */
-  static int Get_Type_ID(unsigned long type_code, int size);
-  static unsigned long Get_Type_Code(void);
+  static int Get_Type_ID(uint32 type_code, int size);
+  static uint32 Get_Type_Code(void);
 
   /*
   ** Type of this DataSafe.
@@ -785,12 +786,21 @@ private:
 **
 **
 */
+#ifdef _MSC_VER
 #define DECLARE_DATA_SAFE(type)                                                                                        \
   DataSafeClass<type> DataSafe##type;                                                                                  \
   int DataSafeClass<type>::Type;                                                                                       \
   char DataSafeClass<type>::ReturnList[MAX_OBJECT_COPIES][sizeof(type)];                                               \
   int DataSafeClass<type>::ReturnIndex;                                                                                \
   int DataSafeClass<type>::MinSlop;
+#else
+#define DECLARE_DATA_SAFE(type)                                                                                        \
+  template <> int DataSafeClass<type>::Type = 0;                                                                       \
+  template <> char DataSafeClass<type>::ReturnList[MAX_OBJECT_COPIES][sizeof(type)] = {};                              \
+  template <> int DataSafeClass<type>::ReturnIndex = 0;                                                                \
+  template <> int DataSafeClass<type>::MinSlop = 0;                                                                    \
+  DataSafeClass<type> DataSafe##type;
+#endif
 
 /*
 **
@@ -834,7 +844,9 @@ public:
   inline operator int(void) const;
   inline operator unsigned int(void) const;
   inline operator long(void) const;
-  inline operator unsigned long(void) const;
+#ifdef _WIN32
+  inline operator unsigned long(void) const; // same type as unsigned int on LP64 ports
+#endif
   inline operator float(void) const;
   inline operator double(void) const;
 
@@ -1001,7 +1013,7 @@ __forceinline void GenericDataSafeClass::Security_Check(void) {
   /*
   ** Only check the time every n calls.
   */
-  static unsigned long _calls = 0;
+  static uint32 _calls = 0;
   _calls++;
   if (_calls < DATASAFE_TIME_CHECK_CALLS) {
     return;
@@ -1031,7 +1043,7 @@ __forceinline void GenericDataSafeClass::Security_Check(void) {
   ** Since we are going through the whole safe here, we might as well make a note of where slop
   ** needs to be added or removed and count how many total slop entries we have.
   */
-  unsigned long time = TIMEGETTIME();
+  uint32 time = TIMEGETTIME();
   if (time < SecurityCheckDelay || (time | SecurityCheckDelay) == 0 ||
       (time - SecurityCheckDelay) > SECURITY_CHECK_TIME) {
 
@@ -1048,7 +1060,7 @@ __forceinline void GenericDataSafeClass::Security_Check(void) {
       _checking = true;
       // WWDEBUG_SAY(("Data Safe: Performing security check\n"));
       SecurityCheckDelay = time;
-      unsigned long checkey = ~SimpleKey;
+      uint32 checkey = ~SimpleKey;
 
       /*
       ** Loop through every list.
@@ -1061,7 +1073,7 @@ __forceinline void GenericDataSafeClass::Security_Check(void) {
           ** Dereference stuff - make sure the list makes sense.
           */
           DataSafeEntryClass *entry_ptr = Safe[i]->SafeList;
-          unsigned long *data = NULL;
+          uint32 *data = NULL;
           ds_assert(entry_ptr != NULL);
           int data_size = entry_ptr->Size;
           ds_assert((data_size & 3) == 0);
@@ -1089,7 +1101,7 @@ __forceinline void GenericDataSafeClass::Security_Check(void) {
               /*
               ** Add in the data.
               */
-              data = (unsigned long *)(((char *)entry_ptr) + sizeof(*entry_ptr));
+              data = (uint32 *)(((char *)entry_ptr) + sizeof(*entry_ptr));
               for (int z = 0; z < data_size; z++) {
                 checkey ^= *data++;
               }
@@ -1268,7 +1280,14 @@ template <class T> DataSafeClass<T>::~DataSafeClass(void) {
  * HISTORY:                                                                                    *
  *   7/2/2001 11:17AM ST : Created                                                             *
  *=============================================================================================*/
-template <class T> unsigned long DataSafeClass<T>::Get_Type_Code(void) {
+#if !(defined(_MSC_VER) && defined(_M_IX86))
+inline uint32 DataSafe_Next_Type_Code() {
+  static uint32 next = 0;
+  return ++next;
+}
+#endif
+
+template <class T> uint32 DataSafeClass<T>::Get_Type_Code(void) {
   /*
   ** Make sure this function gets expanded multiple times for different types by referencing the type.
   */
@@ -1281,7 +1300,8 @@ template <class T> unsigned long DataSafeClass<T>::Get_Type_Code(void) {
   ** code will get expanded once for each type it's used with. I will use the location in memory of the function to
   ** uniquely identify each type. What a cunning plan.
   */
-  static unsigned long instruction_pointer;
+  static uint32 instruction_pointer;
+#if defined(_MSC_VER) && defined(_M_IX86)
   instruction_pointer = 0;
   __asm {
 here:
@@ -1289,6 +1309,12 @@ here:
 		mov	[instruction_pointer],eax
   }
   ;
+#else
+  // Portable equivalent: a small number handed out once per instantiation. The code only has
+  // to be unique per type and non-zero; callers keep it in an int.
+  static const uint32 code = DataSafe_Next_Type_Code();
+  instruction_pointer = code;
+#endif
 
   ds_assert(instruction_pointer != 0);
 
@@ -1310,7 +1336,7 @@ here:
  * HISTORY:                                                                                    *
  *   6/27/2001 12:44PM ST : Created                                                            *
  *=============================================================================================*/
-template <class T> int DataSafeClass<T>::Get_Type_ID(unsigned long type_code, int size) {
+template <class T> int DataSafeClass<T>::Get_Type_ID(uint32 type_code, int size) {
   int id = 0;
 
   /*
@@ -3774,7 +3800,8 @@ template <class T> inline SafeDataClass<T>::operator unsigned int(void) const {
  *   7/6/2001 11:47AM ST : Created                                                             *
  *=============================================================================================*/
 template <class T> inline SafeDataClass<T>::operator long(void) const {
-  ds_assert(sizeof(T) == sizeof(long));
+  // long is 64-bit on LP64 ports while the safe usually holds a 32-bit int.
+  ds_assert(sizeof(T) == sizeof(long) || sizeof(T) == sizeof(int));
 
   T *data_ptr = NULL;
 
@@ -3798,7 +3825,10 @@ template <class T> inline SafeDataClass<T>::operator long(void) const {
         DataSafeClass<T>::Get(Handle, data_ptr);
     ds_assert(ok);
     if (data_ptr) {
-      return (*((long *)data_ptr));
+      if (sizeof(T) == sizeof(long)) {
+        return (*((long *)data_ptr));
+      }
+      return (long)(*((int *)data_ptr));
     }
   }
 
@@ -3810,19 +3840,20 @@ template <class T> inline SafeDataClass<T>::operator long(void) const {
 }
 
 /***********************************************************************************************
- * SafeDataClass::operator int -- Return the data for this class as an unsigned long           *
+ * SafeDataClass::operator int -- Return the data for this class as an uint32           *
  *                                                                                             *
  *                                                                                             *
  *                                                                                             *
  * INPUT:    Nothing                                                                           *
  *                                                                                             *
- * OUTPUT:   Data cast to unsigned long                                                        *
+ * OUTPUT:   Data cast to uint32                                                        *
  *                                                                                             *
  * WARNINGS: None                                                                              *
  *                                                                                             *
  * HISTORY:                                                                                    *
  *   7/6/2001 11:47AM ST : Created                                                             *
  *=============================================================================================*/
+#ifdef _WIN32
 template <class T> inline SafeDataClass<T>::operator unsigned long(void) const {
   ds_assert(sizeof(T) == sizeof(unsigned long));
 
@@ -3858,6 +3889,7 @@ template <class T> inline SafeDataClass<T>::operator unsigned long(void) const {
   static unsigned long oh_dear;
   return (oh_dear);
 }
+#endif // _WIN32
 
 /***********************************************************************************************
  * SafeDataClass::operator int -- Return the data for this class as a float                    *

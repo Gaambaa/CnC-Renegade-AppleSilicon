@@ -41,7 +41,7 @@
 #ifndef __EDIT_SCRIPT_H
 #define __EDIT_SCRIPT_H
 
-#include "..\..\scripts\scriptevents.h"
+#include "../../scripts/scriptevents.h"
 #include "vector.h"
 #include "utils.h"
 #include "wwstring.h"

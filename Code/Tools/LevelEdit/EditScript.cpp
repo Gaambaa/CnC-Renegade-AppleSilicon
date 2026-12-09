@@ -36,7 +36,7 @@
 
 #include "stdafx.h"
 #include "editscript.h"
-#include "..\..\scripts\ScriptEvents.H"
+#include "../../scripts/ScriptEvents.H"
 #include "scripts.h"
 #include "chunkio.h"
 #include "scriptmgr.h"

@@ -36,6 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <cstdio>
+#include "staticmutex.h"
 
 #include "debug.h"
 #include "input.h"
@@ -64,7 +65,7 @@ int DebugManager::VersionNumber = 0;
 bool DebugManager::IsSlave = false;
 bool DebugManager::AllowCinematicKeys = false;
 
-std::recursive_mutex DebugManager::CriticalSection;
+StaticRecursiveMutex DebugManager::CriticalSection;
 
 DebugDisplayHandlerClass *DebugManager::DisplayHandler = NULL;
 #define DEFAULT_LOGFILE_NAME "_logfile.txt"
@@ -494,6 +495,7 @@ void ::operator delete(void *ptr) {
 **
 */
 
+#ifdef _WIN32 // Leak-tracking new and imagehlp stack walks: Windows debug tooling only.
 #include <imagehlp.h>
 
 #define WALK_FRAMES 8
@@ -963,3 +965,4 @@ here:
 }
 
 #endif //(0)
+#endif // _WIN32

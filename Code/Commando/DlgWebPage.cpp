@@ -36,13 +36,13 @@
 
 #include "DlgWebPage.h"
 #include "WebBrowser.h"
-#include <WWUi\PopupDialog.h>
-#include <WWUi\DialogControl.h>
-#include <Combat\DirectInput.h>
-#include <WW3D2\WW3D.h>
+#include <WWUi/PopupDialog.h>
+#include <WWUi/DialogControl.h>
+#include <Combat/DirectInput.h>
+#include <WW3D2/WW3D.h>
 #include "DlgMessageBox.h"
 #include "Resource.h"
-#include <Combat\String_IDs.h>
+#include <Combat/String_IDs.h>
 #include "WWDebug.h"
 
 /******************************************************************************

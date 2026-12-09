@@ -114,7 +114,7 @@ public:
   //	Sort support
   //
   void Sort_Children_Alphabetically(TreeItemClass *parent);
-  void Sort_Children(TreeItemClass *parent, TREECTRL_SORT_CALLBACK sort_callback, uint32 user_param);
+  void Sort_Children(TreeItemClass *parent, TREECTRL_SORT_CALLBACK sort_callback, uintptr_t user_param);
 
   //
   //	Misc
@@ -178,7 +178,7 @@ protected:
 
   static TREECTRL_SORT_CALLBACK CurrentSortCallback;
   static TreeCtrlClass *CurrentSorter;
-  static uint32 CurrentSortUserData;
+  static uintptr_t CurrentSortUserData;
 
   friend class TreeItemClass;
 };
@@ -220,8 +220,8 @@ public:
   //
   //	User data access
   //
-  void Set_User_Data(uint32 data) { UserData = data; }
-  uint32 Get_User_Data(void) const { return UserData; }
+  void Set_User_Data(uintptr_t data) { UserData = data; }
+  uintptr_t Get_User_Data(void) const { return UserData; }
 
   //
   //	Selection control
@@ -281,7 +281,7 @@ protected:
   WideStringClass Name;
   StringClass IconName;
   StringClass SelectedIconName;
-  uint32 UserData;
+  uintptr_t UserData;
   TREE_ITEM_LIST ChildList;
   bool IsExpanded;
   bool NeedsChildren;

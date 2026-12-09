@@ -44,16 +44,16 @@
 #include "DlgWebPage.h"
 #include "WOLLoginProfile.h"
 #include "WOLLogonMgr.h"
-#include <WWOnline\WOLServer.h>
-#include <WWOnline\WOLLoginInfo.h>
-#include <WWOnline\PingProfile.h>
-#include <WWUi\ComboBoxCtrl.h>
-#include <WWUi\ShortcutBarCtrl.h>
+#include <WWOnline/WOLServer.h>
+#include <WWOnline/WOLLoginInfo.h>
+#include <WWOnline/PingProfile.h>
+#include <WWUi/ComboBoxCtrl.h>
+#include <WWUi/ShortcutBarCtrl.h>
 #include "bandwidthcheck.h"
 
 #include "Resource.h"
 #include "String_ids.h"
-#include <WWTranslateDb\TranslateDB.h>
+#include <WWTranslateDb/TranslateDB.h>
 
 using namespace WWOnline;
 
@@ -425,7 +425,7 @@ void DlgWOLSettings::InitPersonaCombo(void) {
         // Create a profile for each login
         if (item >= 0) {
           LoginProfile *profile = LoginProfile::Get(name, true);
-          combo->Set_Item_Data(item, (uint32)profile);
+          combo->Set_Item_Data(item, (uintptr_t)profile);
         }
       }
     }

@@ -57,7 +57,7 @@ static const RectClass MINUS_RECT = RectClass(16, 0, 32, 16);
 ////////////////////////////////////////////////////////////////
 TREECTRL_SORT_CALLBACK TreeCtrlClass::CurrentSortCallback = NULL;
 TreeCtrlClass *TreeCtrlClass::CurrentSorter = NULL;
-uint32 TreeCtrlClass::CurrentSortUserData = 0;
+uintptr_t TreeCtrlClass::CurrentSortUserData = 0;
 const char *TreeCtrlClass::ICON_FOLDER = "if_treefld.tga";
 const char *TreeCtrlClass::ICON_FOLDER_OPEN = "if_treefld_open.tga";
 
@@ -546,7 +546,7 @@ void TreeCtrlClass::Sort_Children_Alphabetically(TreeItemClass *parent) {
 //	Sort_Children
 //
 ////////////////////////////////////////////////////////////////
-void TreeCtrlClass::Sort_Children(TreeItemClass *parent, TREECTRL_SORT_CALLBACK sort_callback, uint32 user_data) {
+void TreeCtrlClass::Sort_Children(TreeItemClass *parent, TREECTRL_SORT_CALLBACK sort_callback, uintptr_t user_data) {
   CurrentSortCallback = sort_callback;
   CurrentSorter = this;
   CurrentSortUserData = user_data;

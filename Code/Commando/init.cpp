@@ -41,6 +41,9 @@
 
 #include "buildinfo.h"
 #include "init.h"
+#ifndef _WIN32
+#include <execinfo.h>
+#endif
 #include "debug.h"
 #include "wwmath.h"
 #include "ww3d.h"
@@ -258,6 +261,15 @@ void Commando_Assert_Handler(const char *message) {
   //
   DebugManager::Display(message);
 
+#ifndef _WIN32
+  // The assert usually continues here (no debugger), so leave its call stack in the log.
+  {
+    void *frames[32];
+    int count = backtrace(frames, 32);
+    backtrace_symbols_fd(frames + 1, count - 1, 2 /* stderr */);
+  }
+#endif
+
   //
   //
   //    IF YOU WANT TO DISABLE CERTAIN ACTIONS HERE, USE
@@ -288,7 +300,15 @@ void Commando_Assert_Handler(const char *message) {
 
   // LOG_CALL_STACK;
 
-  if (cDevOptions::BreakToDebuggerOnAssert.Is_True()) {
+#ifdef _WIN32
+  const bool break_into_debugger = cDevOptions::BreakToDebuggerOnAssert.Is_True();
+#else
+  // Without an attached debugger a breakpoint only kills the game; the assert is already in
+  // the log. REBEL_ASSERT_BREAK=1 restores the Windows behaviour.
+  const bool break_into_debugger =
+      cDevOptions::BreakToDebuggerOnAssert.Is_True() && (IsDebuggerPresent() || getenv("REBEL_ASSERT_BREAK") != nullptr);
+#endif
+  if (break_into_debugger) {
 
     if (cDevOptions::ShutdownInputOnAssert.Is_True()) {
       //
@@ -318,9 +338,17 @@ void Commando_Assert_Handler(const char *message) {
     __debugbreak();
   }
 
+#ifdef _WIN32
   if (cDevOptions::ExitThreadOnAssert.Is_True()) {
     ExitThread(1);
   }
+#else
+  // Killing the asserting thread leaves whoever waits on it (ThreadClass, the level loader)
+  // waiting forever; keep running and rely on the log instead.
+  if (cDevOptions::ExitThreadOnAssert.Is_True() && getenv("REBEL_ASSERT_BREAK") != nullptr) {
+    ExitThread(1);
+  }
+#endif
 
 #endif // WWDEBUG
 }

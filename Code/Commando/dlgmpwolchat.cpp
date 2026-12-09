@@ -40,17 +40,17 @@
 #include "RenegadeDialogMgr.h"
 #include "WOLLocaleMgr.h"
 #include "DlgMessageBox.h"
-#include <WOLAPI\ChatDefs.h>
-#include <WWOnline\WOLChannel.h>
-#include <WWUi\StyleMgr.h>
-#include <WWUi\DialogMgr.h>
-#include <WWUi\EditCtrl.h>
-#include <WWUi\Listctrl.h>
-#include <WWUi\MenuEntryCtrl.h>
-#include <WWUi\ShortcutBarCtrl.h>
-#include <WW3D2\Render2D.h>
+#include <WOLAPI/ChatDefs.h>
+#include <WWOnline/WOLChannel.h>
+#include <WWUi/StyleMgr.h>
+#include <WWUi/DialogMgr.h>
+#include <WWUi/EditCtrl.h>
+#include <WWUi/Listctrl.h>
+#include <WWUi/MenuEntryCtrl.h>
+#include <WWUi/ShortcutBarCtrl.h>
+#include <WW3D2/Render2D.h>
 #include "String_IDs.h"
-#include <WWTranslateDb\TranslateDB.h>
+#include <WWTranslateDb/TranslateDB.h>
 
 using namespace WWOnline;
 
@@ -293,7 +293,7 @@ void MPWolChatMenuClass::Refresh_Lobby_List(void) {
       if (listIndex >= -1) {
         // Associate the channel with this lobby entry
         const ChannelData *channel = lobby.ReferencedObject();
-        list->Set_Entry_Data(listIndex, 0, (uint32)channel);
+        list->Set_Entry_Data(listIndex, 0, (uintptr_t)channel);
 
         UpdateLobbyUserCount(list, listIndex);
       }

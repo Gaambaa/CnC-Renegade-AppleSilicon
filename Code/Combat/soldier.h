@@ -59,6 +59,7 @@
 
 struct TransitionCompletionDataStruct;
 class PrivateTimerClass;
+class SoldierObserverClass;
 class DynamicSpeechAnimClass;
 class TransitionEffectClass;
 class PersistantSurfaceEmitterClass;

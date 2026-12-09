@@ -34,7 +34,7 @@
  ******************************************************************************/
 
 #include "dlgmpchangelannickname.h"
-#include <WWUi\EditCtrl.h>
+#include <WWUi/EditCtrl.h>
 #include "netinterface.h"
 #include "dlgmplangamelist.h"
 

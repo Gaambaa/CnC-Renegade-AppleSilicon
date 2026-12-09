@@ -47,7 +47,9 @@
 #include "always.h"
 #include <windows.h>
 #include "systimer.h"
+#ifdef _WIN32
 #include <snmp.h>
+#endif
 #include <stddef.h>
 #include <process.h>
 
@@ -273,10 +275,14 @@ unsigned int __stdcall FirewallHelperClass::NAT_Thread_Start(void *thisptr) {
 
   Register_Thread_ID(GetCurrentThreadId(), "Firewall thread");
 
+#ifdef _MSC_VER
   __try {
     thread_exit_code = ((FirewallHelperClass *)thisptr)->NAT_Thread_Main_Loop();
   } __except (Exception_Handler(GetExceptionCode(), GetExceptionInformation())) {
   };
+#else
+  thread_exit_code = ((FirewallHelperClass *)thisptr)->NAT_Thread_Main_Loop();
+#endif
 
   Unregister_Thread_ID(GetCurrentThreadId(), "Firewall thread");
 
@@ -1724,7 +1730,7 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 
   WWDEBUG_SAY(("FirewallHelper - Returning next mangled port as %d\n", return_port));
 
-  return (unsigned short(return_port));
+  return ((unsigned short)(return_port));
 }
 
 /***********************************************************************************************
@@ -3078,6 +3084,7 @@ int FirewallHelperClass::Negotiate_Port(void) {
   return (FW_RESULT_FAILED);
 }
 
+#ifdef _WIN32
 /*
 ** Function definitions for the MIB-II entry points.
 */
@@ -3470,6 +3477,15 @@ bool FirewallHelperClass::Get_Local_Chat_Connection_Address(void) {
 
   return (found);
 }
+#else
+// The TCP connection table comes from the Windows MIB-II SNMP extension (inetmib1.dll).
+// It was only used to find the address used to reach the (long gone) WOL chat server.
+bool FirewallHelperClass::Get_Local_Chat_Connection_Address(void) {
+  ThreadLockClass locker(this);
+  ThreadState = THREAD_GET_LOCAL_ADDRESS_DONE;
+  return false;
+}
+#endif
 
 /***********************************************************************************************
  * FirewallHelperClass::Get_Local_Address -- Get local chat address ip as a long               *

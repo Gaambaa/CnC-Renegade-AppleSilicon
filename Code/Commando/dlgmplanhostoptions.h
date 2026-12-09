@@ -45,8 +45,8 @@
 #include "menudialog.h"
 #include "resource.h"
 #include "childdialog.h"
-#include <WWLib\vector.h>
-#include <WWLib\Signaler.h>
+#include <WWLib/vector.h>
+#include <WWLib/Signaler.h>
 
 ////////////////////////////////////////////////////////////////
 //	Forward declarations

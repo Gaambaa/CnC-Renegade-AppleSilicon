@@ -2769,6 +2769,17 @@ void Cinematic_Sniper_Control(bool enabled, float zoom) {
 /*
 **
 */
+// Scripts hold text files as int handles. Keep a table instead of casting FileClass
+// pointers to int (they do not fit in 64 bits). Handle 0 means "no file".
+static DynamicVectorClass<FileClass *> _ScriptTextFiles;
+
+static FileClass *Script_Text_File_From_Handle(int handle) {
+  if (handle <= 0 || handle > _ScriptTextFiles.Count()) {
+    return NULL;
+  }
+  return _ScriptTextFiles[handle - 1];
+}
+
 int Text_File_Open(const char *filename) {
   FileClass *file = _TheFileFactory->Get_File(filename);
   if (file) {
@@ -2778,11 +2789,25 @@ int Text_File_Open(const char *filename) {
       file = NULL;
     }
   }
-  return (int)(file);
+  if (file == NULL) {
+    return 0;
+  }
+  for (int index = 0; index < _ScriptTextFiles.Count(); index++) {
+    if (_ScriptTextFiles[index] == NULL) {
+      _ScriptTextFiles[index] = file;
+      return index + 1;
+    }
+  }
+  _ScriptTextFiles.Add(file);
+  return _ScriptTextFiles.Count();
 }
 
 bool Text_File_Get_String(int handle, char *buffer, int size) {
-  FileClass *file = (FileClass *)handle;
+  FileClass *file = Script_Text_File_From_Handle(handle);
+  if (file == NULL) {
+    buffer[0] = 0;
+    return false;
+  }
   char ch[4];
   char *b = buffer;
   while (file->Read(&ch[0], 1) == 1) {
@@ -2799,10 +2824,11 @@ bool Text_File_Get_String(int handle, char *buffer, int size) {
 }
 
 void Text_File_Close(int handle) {
-  FileClass *file = (FileClass *)handle;
+  FileClass *file = Script_Text_File_From_Handle(handle);
   if (file != NULL) {
     file->Close();
     _TheFileFactory->Return_File(file);
+    _ScriptTextFiles[handle - 1] = NULL;
   }
 }
 

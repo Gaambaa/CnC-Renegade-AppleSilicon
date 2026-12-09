@@ -168,6 +168,25 @@ void MainMenuDialogClass::On_Menu_Activate(bool onoff) {
   return;
 }
 
+#ifndef _WIN32
+////////////////////////////////////////////////////////////////
+//
+//	On_Frame_Update
+//
+//	Port debugging aid: REBEL_PRACTICE_MAP=<map.mix> presses "Multiplayer Practice" with
+//	that map once the main menu has been up for a moment, so levels can be tested unattended.
+//
+////////////////////////////////////////////////////////////////
+void MainMenuDialogClass::On_Frame_Update(void) {
+  MenuDialogClass::On_Frame_Update();
+  static int frames = 0;
+  if (frames >= 0 && getenv("REBEL_PRACTICE_MAP") != NULL && ++frames > 60) {
+    frames = -1;
+    On_Command(IDC_MENU_START_PRACTICE_GAME_BUTTON, 0, 0);
+  }
+}
+#endif
+
 ////////////////////////////////////////////////////////////////
 //
 //	On_Init_Dialog
@@ -272,6 +291,11 @@ DialogTransitionClass *MainMenuDialogClass::Get_Transition_Out(DialogBaseClass *
 //
 ////////////////////////////////////////////////////////////////
 StringClass MainMenuDialogClass::Choose_Skirmish_Map(void) {
+#ifndef _WIN32
+  if (const char *forced = getenv("REBEL_PRACTICE_MAP")) {
+    return StringClass(forced);
+  }
+#endif
   DynamicVectorClass<StringClass> map_list;
   WIN32_FIND_DATA find_info = {0};
   BOOL keep_going = TRUE;

@@ -473,7 +473,7 @@ int DropDownCtrlClass::Find_Closest_String(const WCHAR *string) {
 //	Set_Item_Data
 //
 ////////////////////////////////////////////////////////////////
-void DropDownCtrlClass::Set_Item_Data(int index, uint32 data) {
+void DropDownCtrlClass::Set_Item_Data(int index, uintptr_t data) {
   //
   //	Index into the list and set the user data
   //
@@ -489,7 +489,7 @@ void DropDownCtrlClass::Set_Item_Data(int index, uint32 data) {
 //	Get_Item_Data
 //
 ////////////////////////////////////////////////////////////////
-uint32 DropDownCtrlClass::Get_Item_Data(int index) {
+uintptr_t DropDownCtrlClass::Get_Item_Data(int index) {
   uint32 retval = 0;
 
   //

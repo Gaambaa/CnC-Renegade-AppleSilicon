@@ -39,6 +39,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "toolkit.h"
+#include "scriptparam.h"
 
 enum { TECHNICIAN_MOVEMENT, TECHNICIAN_ANIMATION };
 
@@ -156,8 +157,8 @@ DECLARE_SCRIPT(
       busy = true;
       terminal_id = Commands->Get_ID(sender);
       char *anim;
-      anim = (char *)param;
-      int_anim = (int)anim;
+      anim = Script_Param_To_Pointer<char>(param);
+      int_anim = param; // the handle, not the pointer (64-bit safe)
       ActionParamsStruct params;
       params.Set_Basic(this, 70, TECHNICIAN_MOVEMENT);
       params.Set_Movement(sender, emergency ? RUN : WALK, 0.75f);
@@ -238,7 +239,7 @@ Custom_Param_2:int")
                         i_am_occupied = true;
                         const char *anim;
                         anim = Get_Parameter("Animation_Name");
-                        Commands->Send_Custom_Event(obj, sender, c_type, (int)anim, 0.0f);
+                        Commands->Send_Custom_Event(obj, sender, c_type, Script_Pointer_To_Param(anim), 0.0f);
                 }
                 if ((type == c_type) && (param == c_param_2) && (i_am_occupied))
                 {
@@ -407,7 +408,7 @@ DECLARE_SCRIPT(RMV_Toggled_Engineer_Target,
       i_am_occupied = true;
       const char *anim;
       anim = Get_Parameter("Animation_Name");
-      Commands->Send_Custom_Event(obj, sender, c_type, (int)anim, 0.0f);
+      Commands->Send_Custom_Event(obj, sender, c_type, Script_Pointer_To_Param(anim), 0.0f);
     }
     if ((type == c_type) && (param == c_param_2) && (i_am_occupied)) {
       i_am_occupied = false;

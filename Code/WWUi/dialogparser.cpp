@@ -44,8 +44,8 @@
 //////////////////////////////////////////////////////////////////////////////
 //	Macros
 //////////////////////////////////////////////////////////////////////////////
-#define ALIGN_WORD_PTR(p) ((WORD *)(((DWORD)p + 1) & ~1))
-#define ALIGN_DWORD_PTR(p) ((DWORD *)(((DWORD)p + 3) & ~3))
+#define ALIGN_WORD_PTR(p) ((WORD *)(((uintptr_t)p + 1) & ~(uintptr_t)1))
+#define ALIGN_DWORD_PTR(p) ((DWORD *)(((uintptr_t)p + 3) & ~(uintptr_t)3))
 
 //////////////////////////////////////////////////////////////////////////////
 //	Local prototypes
@@ -236,7 +236,7 @@ void DialogParserClass::Parse_Template(int res_id, int *dlg_width, int *dlg_heig
           ctrl_type = MERCHANDISE_CTRL;
         } else if (::wcsstr(text_buffer, L"TREEVIEW") != 0) {
           ctrl_type = TREE_CTRL;
-        } else if (::wcsicmp(text_buffer, PROGRESS_CLASSW) == 0) {
+        } else if (::wcsicmp(text_buffer, L"msctls_progress32") == 0 /* PROGRESS_CLASSW */) {
           ctrl_type = PROGRESS_BAR;
         } else if (::wcsstr(text_buffer, L"HEALTHBAR") != 0) {
           ctrl_type = HEALTH_BAR;

@@ -36,8 +36,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #ifdef ENABLE_GAMESPY
-#include <Gamespy\gs_patch_usage.h>
-#include <Gamespy\gcdkeyserver.h>
+#include <Gamespy/gs_patch_usage.h>
+#include <Gamespy/gcdkeyserver.h>
 #endif
 
 #include "specialbuilds.h"
@@ -63,7 +63,7 @@
 #include "assets.h"
 #include "translatedb.h"
 #include "WOLGMode.h"
-#include <WWOnline\WOLUser.h>
+#include <WWOnline/WOLUser.h>
 #include "string_ids.h"
 #include "mousemgr.h"
 #include "directinput.h"
@@ -209,7 +209,7 @@ void CGameSpyQnR::LaunchArcade(void) {
       if (file.Is_Available()) {
         StringClass params("+svc ");
         params += gamename;
-        if (((int)ShellExecute(NULL, "open", value, params, NULL, SW_SHOW)) > 32) {
+        if (((intptr_t)ShellExecute(NULL, "open", value, params, NULL, SW_SHOW)) > 32) {
           launched = TRUE;
         }
       }

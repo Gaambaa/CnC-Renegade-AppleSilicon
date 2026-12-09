@@ -45,6 +45,9 @@
 #include "natsock.h"
 #include "nataddr.h"
 #include "systimer.h"
+#ifdef _WIN32
+typedef int socklen_t; // BSD name for socket address lengths (int in Winsock)
+#endif
 
 /*
 ** All instances are tracked here.
@@ -361,7 +364,7 @@ void SocketHandlerClass::Discard_Out_Buffers(void) {
  *=============================================================================================*/
 void SocketHandlerClass::Clear_Socket_Error(void) {
   unsigned long error_code;
-  int length = 4;
+  socklen_t length = 4;
 
   if (Socket != INVALID_SOCKET) {
     getsockopt(Socket, SOL_SOCKET, SO_ERROR, (char *)&error_code, &length);
@@ -788,7 +791,7 @@ void SocketHandlerClass::Service_All(void) {
 void SocketHandlerClass::Service(void) {
   unsigned long bytes;
   struct sockaddr_in addr;
-  int addr_len;
+  socklen_t addr_len;
   WinsockBufferType *packet;
   int result;
   unsigned long timeout_check = TIMEGETTIME();

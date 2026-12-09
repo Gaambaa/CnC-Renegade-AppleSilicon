@@ -475,7 +475,7 @@ bool retcode = cNetUtil::Get_Local_Address(&local_address);
       unsigned long temp = FirewallHelper.Get_Local_Address();
       if (temp) {
         // ip = temp;
-        ip = ::ntohl(temp);
+        ip = ntohl(temp);
       }
     }
   }

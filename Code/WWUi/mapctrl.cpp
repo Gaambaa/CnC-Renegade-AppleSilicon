@@ -809,14 +809,14 @@ int MapCtrlClass::Add_Marker(const WCHAR *name, const Vector3 &pos, const RectCl
 //	Get_Marker_Data
 //
 ////////////////////////////////////////////////////////////////
-uint32 MapCtrlClass::Get_Marker_Data(int index) { return MarkerList[index].Get_User_Data(); }
+uintptr_t MapCtrlClass::Get_Marker_Data(int index) { return MarkerList[index].Get_User_Data(); }
 
 ////////////////////////////////////////////////////////////////
 //
 //	Set_Marker_Data
 //
 ////////////////////////////////////////////////////////////////
-void MapCtrlClass::Set_Marker_Data(int index, uint32 user_data) {
+void MapCtrlClass::Set_Marker_Data(int index, uintptr_t user_data) {
   MarkerList[index].Set_User_Data(user_data);
   return;
 }

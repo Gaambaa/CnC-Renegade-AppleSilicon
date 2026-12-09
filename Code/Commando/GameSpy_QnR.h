@@ -23,9 +23,9 @@
 INCLUDES
 ********/
 #ifdef ENABLE_GAMESPY
-#include <GameSpy\gqueryreporting.h>
+#include <GameSpy/gqueryreporting.h>
 #endif
-#include <WWLib\WideString.h>
+#include <WWLib/WideString.h>
 #include "trim.h"
 
 /********

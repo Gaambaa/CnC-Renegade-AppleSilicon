@@ -38,9 +38,9 @@
 #define __DLGWOLLOGON_H__
 
 #include "DlgWOLWait.h"
-#include <WWUi\popupdialog.h>
-#include <WWLib\Notify.h>
-#include <WWOnline\RefPtr.h>
+#include <WWUi/popupdialog.h>
+#include <WWLib/Notify.h>
+#include <WWOnline/RefPtr.h>
 
 class DlgWOLLogon;
 

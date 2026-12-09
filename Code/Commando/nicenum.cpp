@@ -77,7 +77,7 @@ void cNicEnum::Init(void) {
   // First, scan for 10.*.*.* addresses
   //
   for (index = 0; index < num_addresses; index++) {
-    class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
+    class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
 
     if (class_1 == 10) {
       lan_addresses[num_lan_addresses++] = local_addresses[index];
@@ -89,8 +89,8 @@ void cNicEnum::Init(void) {
   // Next, scan for 192.168.*.* addresses
   //
   for (index = 0; index < num_addresses; index++) {
-    class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
-    class_2 = (::ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
+    class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
+    class_2 = (ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
 
     if (class_1 == 192 && class_2 == 168) {
       lan_addresses[num_lan_addresses++] = local_addresses[index];
@@ -102,8 +102,8 @@ void cNicEnum::Init(void) {
   // Next, scan for 172.16-31.*.* addresses
   //
   for (index = 0; index < num_addresses; index++) {
-    class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
-    class_2 = (::ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
+    class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
+    class_2 = (ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
 
     if (class_1 == 172 && class_2 >= 16 && class_2 <= 31) {
       lan_addresses[num_lan_addresses++] = local_addresses[index];
@@ -115,8 +115,8 @@ void cNicEnum::Init(void) {
   // Finally, scan for 169.254.*.* addresses (IP autoconfiguration)
   //
   for (index = 0; index < num_addresses; index++) {
-    class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
-    class_2 = (::ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
+    class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
+    class_2 = (ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
 
     if (class_1 == 169 && class_2 == 254) {
       lan_addresses[num_lan_addresses++] = local_addresses[index];
@@ -136,7 +136,7 @@ void cNicEnum::Init(void) {
 
   for (index = 0; index < num_addresses; index++) {
     if (local_addresses[index] != 0) {
-      class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
+      class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
 
       if (class_1 != 127 && class_1 != 224) {
         internet_addresses[num_internet_addresses++] = local_addresses[index];
@@ -306,7 +306,7 @@ cNicEnum::Init
         //
         for (index = 0; index < num_addresses; index++)
         {
-                class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
+                class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
 
                 if (class_1 != 127 && class_1 != 224)
                 {
@@ -319,7 +319,7 @@ cNicEnum::Init
         //
         for (index = 0; index < num_addresses; index++)
         {
-                class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
+                class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
 
                 if (class_1 == 10)
                 {
@@ -332,8 +332,8 @@ cNicEnum::Init
         //
         for (index = 0; index < num_addresses; index++)
         {
-                class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
-                class_2 = (::ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
+                class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
+                class_2 = (ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
 
                 if (class_1 == 192 && class_2 == 168)
                 {
@@ -346,8 +346,8 @@ cNicEnum::Init
         //
         for (index = 0; index < num_addresses; index++)
         {
-                class_1 = (::ntohl(local_addresses[index]) & 0xff000000) >> 24;
-                class_2 = (::ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
+                class_1 = (ntohl(local_addresses[index]) & 0xff000000) >> 24;
+                class_2 = (ntohl(local_addresses[index]) & 0x00ff0000) >> 16;
 
                 if (class_1 == 172 && class_2 >= 16 && class_2 <= 31)
                 {

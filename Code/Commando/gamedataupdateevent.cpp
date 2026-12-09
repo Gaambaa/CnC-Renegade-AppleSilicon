@@ -54,7 +54,7 @@ void cGameDataUpdateEvent::Init(int client_id) {
   WWASSERT(cNetwork::I_Am_Server());
   // WWASSERT(client_id >= 0);
 
-  cGameDataUpdateEvent::cGameDataUpdateEvent();
+  Set_App_Packet_Type(APPPACKETTYPE_GAMEDATAUPDATEEVENT); // was "cGameDataUpdateEvent::cGameDataUpdateEvent();"
 
   WWASSERT(The_Game() != NULL);
   TimeRemainingSeconds = (int)The_Game()->Get_Time_Remaining_Seconds();

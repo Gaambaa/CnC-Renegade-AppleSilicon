@@ -36,6 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <mutex>
+#include "staticmutex.h"
 
 #ifndef DEBUG_H
 #define DEBUG_H
@@ -206,7 +207,7 @@ private:
   /*
   ** Thread safety
   */
-  static std::recursive_mutex CriticalSection;
+  static StaticRecursiveMutex CriticalSection;
 };
 
 // macro to print

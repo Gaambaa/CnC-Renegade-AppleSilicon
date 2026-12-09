@@ -52,15 +52,15 @@
 ** Project specific includes.
 */
 #include <Notify.h>
-#include <wwonline\wolsession.h>
-#include <wwonline\woluser.h>
-#include <combat\combat.h>
-#include <WWNet\wwpacket.h>
+#include <wwonline/wolsession.h>
+#include <wwonline/woluser.h>
+#include <combat/combat.h>
+#include <WWNet/wwpacket.h>
 
 /*
 ** Commonly available components.
 */
-#include <WWLib\vector.h>
+#include <WWLib/vector.h>
 
 #ifdef WWASSERT
 #ifndef fw_assert

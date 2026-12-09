@@ -47,8 +47,8 @@
 #include "childdialog.h"
 #include "resource.h"
 #include "DlgWOLWait.h"
-#include <WWLib\Notify.h>
-#include <WWOnline\RefPtr.h>
+#include <WWLib/Notify.h>
+#include <WWOnline/RefPtr.h>
 
 class WheeledVehicleDefClass;
 class TrackedVehicleDefClass;

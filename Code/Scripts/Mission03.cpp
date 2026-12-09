@@ -37,6 +37,7 @@
 
 #include "scripts.h"
 #include "toolkit.h"
+#include "scriptparam.h"
 #include <string.h>
 #include <stdio.h>
 #include "Mission3.h"
@@ -2682,7 +2683,7 @@ DECLARE_SCRIPT(M03_Commando_Script, "Controller_ID:int") {
 
   void Custom(GameObject * obj, int type, int param, GameObject *sender) {
     if (type == 3000) {
-      int *occupied = (int *)param;
+      int *occupied = Script_Param_To_Pointer<int>(param);
       if (occupied != NULL) {
         (*occupied) = has_escort ? 1 : 0;
       }
@@ -3090,7 +3091,7 @@ DECLARE_SCRIPT(M03_Chinook_Spawned_Soldier_GDI, "Area:int, Send_Type_When_Killed
 
   void Poked(GameObject * obj, GameObject * poker) {
     int has_escort = 1;
-    Commands->Send_Custom_Event(obj, poker, 3000, (int)&has_escort, 0);
+    Commands->Send_Custom_Event(obj, poker, 3000, Script_Pointer_To_Param(&has_escort), 0);
     if (has_escort == 1) {
 
       /*if (DIFFICULTY == 2)
@@ -3838,7 +3839,7 @@ DECLARE_SCRIPT(M03_Reinforce_Area, "") {
 
   void Custom(GameObject * obj, int type, int param, GameObject *sender) {
     if (type == 5000) {
-      int *area = (int *)param;
+      int *area = Script_Param_To_Pointer<int>(param);
       if (beach_active) {
         *area = 0;
       } else if (inlet_active) {
@@ -3850,7 +3851,7 @@ DECLARE_SCRIPT(M03_Reinforce_Area, "") {
       }
     }
     if (type == 6300) {
-      int *target_count = (int *)param;
+      int *target_count = Script_Param_To_Pointer<int>(param);
       if (beach_active) {
         *target_count = target_killed[0];
       } else if (inlet_active) {
@@ -5000,8 +5001,8 @@ DECLARE_SCRIPT(M03_Area_Troop_Counter, "") {
     if (type == 1000 && param == 1000) {
       int area = -1;
       int target_count = -1;
-      Commands->Send_Custom_Event(obj, obj, 5000, (int)&area, 0);
-      Commands->Send_Custom_Event(obj, obj, 6300, (int)&target_count, 0);
+      Commands->Send_Custom_Event(obj, obj, 5000, Script_Pointer_To_Param(&area), 0);
+      Commands->Send_Custom_Event(obj, obj, 6300, Script_Pointer_To_Param(&target_count), 0);
       if (area >= 0 && area <= 2) {
         area_count[area]--;
         if ((++killed_count[area] % target_count != 0) && area_count[area] <= 0) {

@@ -37,10 +37,10 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #ifdef ENABLE_GAMESPY
-#include <GameSpy\gcdkeyserver.h>
-#include <GameSpy\gcdkeyclient.h>
-#include <GameSpy\nonport.h>
-#include <GameSpy\gs_md5.h>
+#include <GameSpy/gcdkeyserver.h>
+#include <GameSpy/gcdkeyclient.h>
+#include <GameSpy/nonport.h>
+#include <GameSpy/gs_md5.h>
 #endif
 
 #include <stdlib.h>

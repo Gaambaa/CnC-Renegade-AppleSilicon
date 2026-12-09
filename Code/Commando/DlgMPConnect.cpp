@@ -40,7 +40,7 @@
 #include "campaign.h"
 #include "cnetwork.h"
 #include "resource.h"
-#include <WWDebug\wwdebug.h>
+#include <WWDebug/wwdebug.h>
 #include "dlgmainmenu.h"
 #include "gamespyadmin.h"
 #include "specialbuilds.h"

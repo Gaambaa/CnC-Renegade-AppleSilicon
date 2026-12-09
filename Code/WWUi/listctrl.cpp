@@ -1701,7 +1701,7 @@ bool ListCtrlClass::Set_Entry_Color(int index, int col_index, const Vector3 &col
 //	Set_Entry_Data
 //
 ////////////////////////////////////////////////////////////////
-bool ListCtrlClass::Set_Entry_Data(int index, int col_index, uint32 user_data) {
+bool ListCtrlClass::Set_Entry_Data(int index, int col_index, uintptr_t user_data) {
   //
   //	Store the user data in the first column
   //
@@ -1714,8 +1714,8 @@ bool ListCtrlClass::Set_Entry_Data(int index, int col_index, uint32 user_data) {
 //	Get_Entry_Data
 //
 ////////////////////////////////////////////////////////////////
-uint32 ListCtrlClass::Get_Entry_Data(int index, int col_index) {
-  uint32 user_data = 0;
+uintptr_t ListCtrlClass::Get_Entry_Data(int index, int col_index) {
+  uintptr_t user_data = 0;
 
   //
   //	Lookup the user data

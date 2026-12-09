@@ -47,13 +47,13 @@
 #include "WOLJoinGame.h"
 #include "WOLGameInfo.h"
 #include "consolemode.h"
-#include <WWOnline\WOLChannel.h>
-#include <WWOnline\WOLProduct.h>
-#include <WWLib\Registry.h>
+#include <WWOnline/WOLChannel.h>
+#include <WWOnline/WOLProduct.h>
+#include <WWLib/Registry.h>
 
 #include "String_IDs.h"
-#include <WWTranslateDb\TranslateDB.h>
-#include <WWDebug\WWDebug.h>
+#include <WWTranslateDb/TranslateDB.h>
+#include <WWDebug/WWDebug.h>
 
 using namespace WWOnline;
 
@@ -62,7 +62,7 @@ static const int MAX_USERNAME_LEN = 64;
 static const WCHAR INVITE_CMD[] = L"<WWINVITE>";
 static const WCHAR DECLINE_CMD[] = L"<WWDECLINE>";
 static const unsigned long INVITE_CMD_LEN = ((sizeof(INVITE_CMD) / sizeof(WCHAR)) - 1);
-static const unsigned long DECLINE_CMD_LEN = ((sizeof(DECLINE_CMD) / sizeof(WCHAR)) - 1);
+static const size_t DECLINE_CMD_LEN = ((sizeof(DECLINE_CMD) / sizeof(WCHAR)) - 1);
 
 WOLBuddyMgr *WOLBuddyMgr::_mInstance = NULL;
 
@@ -1255,7 +1255,7 @@ void WOLBuddyMgr::HandleNotification(PageMessage &page) {
         DECLINE_REASON reason = DECLINE_BYUSER;
 
         // Grab the reason code
-        const WCHAR *codeString = message + DECLINE_CMD_LEN;
+        const WCHAR *codeString = (const WCHAR *)message + DECLINE_CMD_LEN;
         int code = _wtoi(codeString);
 
         if (code > DECLINE_MIN && code < DECLINE_MAX) {

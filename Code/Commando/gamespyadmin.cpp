@@ -33,7 +33,7 @@
 #include "dlgmpconnect.h"
 #include "gamespy_qnr.h"
 #ifdef ENABLE_GAMESPY
-#include <Gamespy\ghttp.h>
+#include <Gamespy/ghttp.h>
 #endif
 #include "useroptions.h"
 #include "renegadedialogmgr.h"

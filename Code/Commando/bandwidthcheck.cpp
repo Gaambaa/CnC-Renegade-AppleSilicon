@@ -46,6 +46,9 @@
 
 #include "always.h"
 #include <windows.h>
+#ifndef _WIN32
+#include <winsock.h>
+#endif
 #include "systimer.h"
 #include <stddef.h>
 
@@ -60,7 +63,7 @@
 #include "specialbuilds.h"
 #include "gamespyadmin.h"
 
-#include <WWOnline\WOLSession.h>
+#include <WWOnline/WOLSession.h>
 
 /*
 ** Class statics.

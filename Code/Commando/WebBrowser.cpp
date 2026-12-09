@@ -37,10 +37,10 @@
 #include "always.h"
 
 #include "WebBrowser.h"
-#include <WWLib\WWCOMUtil.h>
-#include <WW3D2\WW3D.h>
-#include <WWOnline\WOLLoginInfo.h>
-#include <WWDebug\WWDebug.h>
+#include <WWLib/WWCOMUtil.h>
+#include <WW3D2/WW3D.h>
+#include <WWOnline/WOLLoginInfo.h>
+#include <WWDebug/WWDebug.h>
 #include "win.h"
 #include "_globals.h"
 
@@ -720,7 +720,7 @@ STDMETHODIMP WebBrowser::OnDownloadBegin(void) { return S_OK; }
  *
  ******************************************************************************/
 
-STDMETHODIMP WebBrowser::OnProgressChange(long /* progress */, long /* progressMax */) { return S_OK; }
+STDMETHODIMP WebBrowser::OnProgressChange(LONG /* progress */, LONG /* progressMax */) { return S_OK; }
 
 /******************************************************************************
  *
@@ -826,7 +826,7 @@ STDMETHODIMP WebBrowser::OnNewWindow(void) { return E_FAIL; }
  ******************************************************************************/
 
 STDMETHODIMP WebBrowser::OnShowMessage(const wchar_t * /* text */, const wchar_t * /* caption */,
-                                       unsigned long /* type */, long * /* result */) {
+                                       ULONG /* type */, LONG * /* result */) {
   return S_OK;
 }
 
@@ -960,12 +960,12 @@ bool WebBrowser::LaunchExternal(const char *url) {
   // Find the executable that can launch this file
   char exeName[MAX_PATH];
   HINSTANCE hInst = FindExecutable(filename, NULL, exeName);
-  WWASSERT(((int)hInst > 32) && "Unable to find executable that will display HTML files.");
+  WWASSERT(((intptr_t)hInst > 32) && "Unable to find executable that will display HTML files.");
 
   // Delete temporary file
   DeleteFile(filename);
 
-  if ((int)hInst <= 32) {
+  if ((intptr_t)hInst <= 32) {
     return false;
   }
 

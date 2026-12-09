@@ -47,7 +47,7 @@
 #include "_globals.h"
 #include "bandwidth.h"
 #include "mpsettingsmgr.h"
-#include "wwonline\wolserver.h"
+#include "wwonline/wolserver.h"
 #include "useroptions.h"
 #include "gamespyadmin.h"
 #include "servercontrol.h"
@@ -678,7 +678,7 @@ bool ServerSettingsClass::Parse(bool apply) {
 void ServerSettingsClass::Encrypt_Serial(StringClass serial_in, StringClass &serial_out, bool encrypt) {
   char *s;
   int numberlength = serial_in.Get_Length();
-  unsigned long bytesread;
+  DWORD bytesread;
   char stringbuffer[ENCRYPTION_STRING_LENGTH];
   int p;
 

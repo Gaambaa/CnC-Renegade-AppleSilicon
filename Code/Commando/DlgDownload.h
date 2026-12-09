@@ -37,8 +37,8 @@
 #ifndef __DLGDOWNLOAD_H__
 #define __DLGDOWNLOAD_H__
 
-#include <WWUi\PopupDialog.h>
-#include <WWOnline\WOLDownload.h>
+#include <WWUi/PopupDialog.h>
+#include <WWOnline/WOLDownload.h>
 
 class DlgDownload : public PopupDialogClass {
 public:

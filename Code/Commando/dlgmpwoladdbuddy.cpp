@@ -40,8 +40,8 @@
 #include "WOLBuddyMgr.h"
 #include "WOLLogonMgr.h"
 #include "DlgMessageBox.h"
-#include <WWUi\EditCtrl.h>
-#include <WWDebug\WWDebug.h>
+#include <WWUi/EditCtrl.h>
+#include <WWDebug/WWDebug.h>
 #include "translatedb.h"
 #include "string_ids.h"
 

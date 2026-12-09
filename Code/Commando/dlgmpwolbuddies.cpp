@@ -46,12 +46,12 @@
 #include "ww3d.h"
 #include "translatedb.h"
 #include "string_ids.h"
-#include <WWUi\ListCtrl.h>
-#include <WWUi\ComboBoxCtrl.h>
-#include <WWUi\DialogMgr.h>
-#include <WWUi\shortcutbarctrl.h>
-#include <WWOnline\WOLUser.h>
-#include <WWOnline\WOLSquad.h>
+#include <WWUi/ListCtrl.h>
+#include <WWUi/ComboBoxCtrl.h>
+#include <WWUi/DialogMgr.h>
+#include <WWUi/shortcutbarctrl.h>
+#include <WWOnline/WOLUser.h>
+#include <WWOnline/WOLSquad.h>
 
 ////////////////////////////////////////////////////////////////
 //	Local constants

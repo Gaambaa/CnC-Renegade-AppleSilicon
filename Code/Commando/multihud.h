@@ -59,7 +59,7 @@ enum PlayerlistFormatEnum {
 };
 
 //-----------------------------------------------------------------------------
-class MultiHUDClass : public GameModeClass {
+class MultiHUDClass { // was ": public GameModeClass", but every member is static
 public:
   static void Init(void);
   static void Shutdown(void);

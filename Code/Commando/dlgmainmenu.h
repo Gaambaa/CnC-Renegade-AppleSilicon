@@ -90,6 +90,9 @@ protected:
   ////////////////////////////////////////////////////////////////
   void On_Init_Dialog(void);
   void On_Menu_Activate(bool onoff);
+#ifndef _WIN32
+  void On_Frame_Update(void); // REBEL_PRACTICE_MAP debugging aid
+#endif
   void Update_Version_Number(void);
   StringClass Choose_Skirmish_Map(void);
 

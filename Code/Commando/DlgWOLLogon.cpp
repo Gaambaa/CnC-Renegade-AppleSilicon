@@ -40,9 +40,9 @@
 #include "MPSettingsMgr.h"
 #include "DlgMessageBox.h"
 #include "DlgWOLSettings.h"
-#include <WWOnline\WOLLoginInfo.h>
-#include <WWUi\ComboBoxCtrl.h>
-#include <WWUi\EditCtrl.h>
+#include <WWOnline/WOLLoginInfo.h>
+#include <WWUi/ComboBoxCtrl.h>
+#include <WWUi/EditCtrl.h>
 #include "DlgWebpage.h"
 #include "string_ids.h"
 #include "Resource.h"

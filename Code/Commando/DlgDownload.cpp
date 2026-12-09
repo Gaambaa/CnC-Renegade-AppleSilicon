@@ -39,10 +39,10 @@
 #include "DlgMessageBox.h"
 #include "DlgRestart.h"
 #include "Resource.h"
-#include <WWUi\ProgressCtrl.h>
+#include <WWUi/ProgressCtrl.h>
 #include "String_IDs.h"
-#include <WWTranslateDb\TranslateDB.h>
-#include <WWDebug\WWDebug.h>
+#include <WWTranslateDb/TranslateDB.h>
+#include <WWDebug/WWDebug.h>
 #include "mainloop.h"
 #include "consolemode.h"
 

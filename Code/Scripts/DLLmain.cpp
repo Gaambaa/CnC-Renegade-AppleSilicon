@@ -57,6 +57,7 @@
  *
  ******************************************************************************/
 
+#ifdef _WIN32
 __declspec(dllexport) BOOL APIENTRY DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {
   if (reason == DLL_PROCESS_ATTACH) {
     //		DebugPrint("\n========== Script.dll loaded ==========\n");
@@ -68,6 +69,7 @@ __declspec(dllexport) BOOL APIENTRY DllMain(HINSTANCE hinst, DWORD reason, LPVOI
 
   return TRUE;
 }
+#endif // _WIN32
 
 /******************************************************************************
  *
