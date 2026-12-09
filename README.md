@@ -8,6 +8,11 @@ The project aimed at improving the source code of CnC: Renegade for running on m
 
 See [CHANGES.md](CHANGES.md) for full changelog.
 
+## macOS (Apple Silicon)
+
+A native macOS port is in progress. It covers rendering through DXVK and MoltenVK, sound, menus and
+multiplayer maps. See [docs/macos.md](docs/macos.md) for its status and for build and run instructions.
+
 ## Development and Dependencies
 
 * Microsoft Visual C++ 2022

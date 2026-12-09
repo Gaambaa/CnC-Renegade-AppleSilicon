@@ -1,5 +1,17 @@
 # Major changes for CnC: Rebel
 
+## Unreleased - macOS port
+
+Work in progress: a native build for macOS on Apple Silicon. See [docs/macos.md](docs/macos.md).
+
+* Win32 compatibility layer for POSIX (`Code/Platform`).
+* Direct3D 9 through DXVK, Vulkan and MoltenVK, with a D3DX subset.
+* SDL3 windows and input, with desktop fullscreen and mouse scaling.
+* Miles Sound System replacement on SDL3, using AudioToolbox to decode MP3.
+* Dialog resources compiled from `chat.rc` at build time.
+* Chunk files (maps, saves) keep their 32-bit layout on 64-bit builds.
+* Settings are kept in an ini file instead of the registry.
+
 ## 1.34.2 - TECHNICIAN
 
 This release aimed to be intermediate stable base for new features and enhancements. Codebase migrated to recent
