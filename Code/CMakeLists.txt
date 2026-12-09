@@ -1,6 +1,8 @@
 if(NOT WIN32)
-    # Port bring-up: build modules in dependency order, one stage at a time.
-    set(REBEL_PORT_MODULES wwdebug wwlib wwmath wwutil wwbitpack wwsaveload
+    # Modules built by the non-Windows port, in dependency order. Bring-up of a new platform can
+    # shorten the list and add modules one at a time.
+    set(REBEL_PORT_MODULES wwdebug wwlib wwmath wwutil wwbitpack wwsaveload wwtranslatedb wwnet
+        wwaudio ww3d2 wwphys wwui combat scripts binkmovie scontrol bandtest commando
         CACHE STRING "Modules built by the non-Windows port")
     foreach(m ${REBEL_PORT_MODULES})
         add_subdirectory(${m})
