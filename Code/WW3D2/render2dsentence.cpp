@@ -980,6 +980,12 @@ FontCharsClass::~FontCharsClass(void) {
 const FontCharsClass::CharDataStruct *FontCharsClass::Get_Char_Data(WCHAR ch) {
   const CharDataStruct *retval = NULL;
 
+  // The glyph tables are indexed by 16-bit code units (the original WCHAR). wchar_t is 32-bit
+  // outside Windows; anything beyond the BMP would wrap the uint16 range math below.
+  if ((unsigned)ch > 0xFFFF) {
+    ch = L'?';
+  }
+
   if (ch < 256) {
     retval = ASCIICharArray[ch];
   } else {

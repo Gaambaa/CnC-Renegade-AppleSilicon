@@ -18,6 +18,7 @@
  */
 
 #include <cstdio>
+#include "staticmutex.h"
 
 #include "textureloader.h"
 #include "thread.h"
@@ -171,8 +172,8 @@ void SynchronizedTextureLoadTaskListClass::Remove(TextureLoadTaskClass *task) {
 // they are defined below. No ordering is necessary for the task list locks,
 // since one thread can never hold two at once.
 
-static std::recursive_mutex _ForegroundCriticalSection;
-static std::recursive_mutex _BackgroundCriticalSection;
+static StaticRecursiveMutex _ForegroundCriticalSection;
+static StaticRecursiveMutex _BackgroundCriticalSection;
 
 // Lists
 

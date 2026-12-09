@@ -75,6 +75,9 @@
 #include "formconv.h"
 #include "dx8texman.h"
 #include "bound.h"
+#ifndef _WIN32
+#include <rebel_window.h>
+#endif
 
 const int DEFAULT_RESOLUTION_WIDTH = 800;
 const int DEFAULT_RESOLUTION_HEIGHT = 600;
@@ -88,6 +91,17 @@ const int DEFAULT_TEXTURE_BIT_DEPTH = 16;
 ***********************************************************************************/
 
 static HWND _Hwnd = NULL;
+
+// The window handed to Direct3D. On the port the game's HWND is a Win32-shim object, and
+// DXVK native wants the real SDL window behind it.
+static HWND D3D_Window() {
+#ifdef _WIN32
+  return _Hwnd;
+#else
+  void *platform_window = Rebel_Get_Platform_Window(_Hwnd);
+  return platform_window ? (HWND)platform_window : _Hwnd;
+#endif
+}
 bool DX8Wrapper::IsInitted = false;
 bool DX8Wrapper::_EnableTriangleDraw = true;
 
@@ -460,7 +474,7 @@ bool DX8Wrapper::Create_Device(void) {
     _PresentParameters.Flags = D3DPRESENTFLAG_LOCKABLE_BACKBUFFER;
   }
 
-  HRESULT hr = D3DInterface->CreateDevice(CurRenderDevice, WW3D_DEVTYPE, _Hwnd, vertex_processing_type,
+  HRESULT hr = D3DInterface->CreateDevice(CurRenderDevice, WW3D_DEVTYPE, D3D_Window(), vertex_processing_type,
                                           &_PresentParameters, &D3DDevice);
 
   if (FAILED(hr)) {
@@ -475,12 +489,20 @@ bool DX8Wrapper::Create_Device(void) {
          _PresentParameters.AutoDepthStencilFormat == D3DFMT_D24X8)) {
 
       _PresentParameters.AutoDepthStencilFormat = D3DFMT_D16;
-      hr = D3DInterface->CreateDevice(CurRenderDevice, WW3D_DEVTYPE, _Hwnd, vertex_processing_type, &_PresentParameters,
+      hr = D3DInterface->CreateDevice(CurRenderDevice, WW3D_DEVTYPE, D3D_Window(), vertex_processing_type, &_PresentParameters,
                                       &D3DDevice);
       if (FAILED(hr)) {
         return false;
       }
     }
+  }
+  if (FAILED(hr) || D3DDevice == NULL) {
+    WWDEBUG_SAY(("CreateDevice failed: hr=0x%08x %dx%d format=%d windowed=%d depth=%d window=%p\n", (unsigned)hr,
+                 _PresentParameters.BackBufferWidth, _PresentParameters.BackBufferHeight,
+                 (int)_PresentParameters.BackBufferFormat, (int)_PresentParameters.Windowed,
+                 (int)_PresentParameters.AutoDepthStencilFormat, (void *)_PresentParameters.hDeviceWindow));
+    D3DDevice = NULL;
+    return false;
   }
 
   /*
@@ -723,6 +745,16 @@ bool DX8Wrapper::Set_Render_Device(int dev, int width, int height, int bits, int
 
   WWASSERT(D3DDevice == NULL);
 
+  // Whether Direct3D itself runs windowed. On Windows that is the user's choice. Elsewhere the
+  // display is never taken over: D3D always renders into the window at the game's resolution,
+  // and "fullscreen" is the window covering the desktop; DXVK scales the picture to the window.
+  bool d3d_windowed = IsWindowed;
+#ifndef _WIN32
+  d3d_windowed = true;
+  ::SetWindowPos(_Hwnd, NULL, 0, 0, ResolutionWidth, ResolutionHeight, SWP_NOMOVE | SWP_NOZORDER);
+  Rebel_Set_Window_Fullscreen(_Hwnd, IsWindowed ? FALSE : TRUE);
+#endif
+
   /*
   ** Initialize values for D3DPRESENT_PARAMETERS members.
   */
@@ -730,13 +762,13 @@ bool DX8Wrapper::Set_Render_Device(int dev, int width, int height, int bits, int
 
   _PresentParameters.BackBufferWidth = ResolutionWidth;
   _PresentParameters.BackBufferHeight = ResolutionHeight;
-  _PresentParameters.BackBufferCount = IsWindowed ? 1 : 2;
+  _PresentParameters.BackBufferCount = d3d_windowed ? 1 : 2;
 
   _PresentParameters.MultiSampleType = D3DMULTISAMPLE_NONE;
   _PresentParameters.SwapEffect =
-      IsWindowed ? D3DSWAPEFFECT_DISCARD : D3DSWAPEFFECT_FLIP; // Shouldn't this be D3DSWAPEFFECT_FLIP?
-  _PresentParameters.hDeviceWindow = _Hwnd;
-  _PresentParameters.Windowed = IsWindowed;
+      d3d_windowed ? D3DSWAPEFFECT_DISCARD : D3DSWAPEFFECT_FLIP; // Shouldn't this be D3DSWAPEFFECT_FLIP?
+  _PresentParameters.hDeviceWindow = D3D_Window();
+  _PresentParameters.Windowed = d3d_windowed;
 
   _PresentParameters.EnableAutoDepthStencil = TRUE; // Driver will attempt to match Z-buffer depth
   _PresentParameters.Flags = 0;                     // We're not going to lock the backbuffer
@@ -758,7 +790,7 @@ bool DX8Wrapper::Set_Render_Device(int dev, int width, int height, int bits, int
   D3DInterface->GetAdapterDisplayMode(CurRenderDevice, &DesktopMode);
   _PresentParameters.BackBufferFormat = DesktopMode.Format;
 
-  if (IsWindowed) {
+  if (d3d_windowed) {
     WWDEBUG_SAY(("Initializing windowed mode\r\n"));
 
     // 10/23/01 - Denzil - DX window initialization
@@ -1196,6 +1228,9 @@ bool DX8Wrapper::Registry_Load_Render_Device(const char *sub_key, char *device, 
     depth = registry.Get_Int(VALUE_NAME_RENDER_DEVICE_DEPTH, -1);
     windowed = registry.Get_Int(VALUE_NAME_RENDER_DEVICE_WINDOWED, -1);
     texture_depth = registry.Get_Int(VALUE_NAME_RENDER_DEVICE_TEXTURE_DEPTH, -1);
+#ifndef _WIN32
+    Port_Render_Device_Defaults(device, device_len, width, height, depth, windowed, texture_depth);
+#endif
     return true;
   }
   *device = 0;
@@ -1204,8 +1239,42 @@ bool DX8Wrapper::Registry_Load_Render_Device(const char *sub_key, char *device, 
   depth = -1;
   windowed = -1;
   texture_depth = -1;
+#ifndef _WIN32
+  Port_Render_Device_Defaults(device, device_len, width, height, depth, windowed, texture_depth);
+  return *device != 0;
+#else
   return false;
+#endif
 }
+
+#ifndef _WIN32
+// There is no WWConfig outside Windows. With nothing saved, use the first device at the
+// display's size, fullscreen, 32-bit. REBEL_RESOLUTION=WxH and REBEL_WINDOWED=0/1 override
+// whatever is saved (the game then saves the result).
+void DX8Wrapper::Port_Render_Device_Defaults(char *device, int device_len, int &width, int &height, int &depth,
+                                             int &windowed, int &texture_depth) {
+  if (*device == 0 && _RenderDeviceShortNameTable.Count() > 0) {
+    strncpy(device, _RenderDeviceShortNameTable[0].Peek_Buffer(), device_len - 1);
+    device[device_len - 1] = 0;
+  }
+  if (width <= 0 || height <= 0) {
+    width = GetSystemMetrics(SM_CXSCREEN);
+    height = GetSystemMetrics(SM_CYSCREEN);
+    if (windowed == -1) windowed = 0;
+  }
+  if (const char *res = getenv("REBEL_RESOLUTION")) {
+    int w = 0, h = 0;
+    if (sscanf(res, "%dx%d", &w, &h) == 2 && w >= 640 && h >= 480) {
+      width = w;
+      height = h;
+    }
+  }
+  if (const char *win = getenv("REBEL_WINDOWED")) windowed = atoi(win) ? 1 : 0;
+  if (windowed == -1) windowed = 0;
+  if (depth != 16 && depth != 32) depth = 32;
+  if (texture_depth != 16 && texture_depth != 32) texture_depth = 32;
+}
+#endif
 
 bool DX8Wrapper::Find_Color_And_Z_Mode(int resx, int resy, int bitdepth, DX_D3DFORMAT *set_colorbuffer,
                                        DX_D3DFORMAT *set_zmode) {
@@ -1453,6 +1522,72 @@ void DX8Wrapper::Begin_Scene(void) {
   DX8CALL(BeginScene());
 }
 
+#ifndef _WIN32
+#include <unistd.h>
+static unsigned Port_Frame_Draws = 0;
+static unsigned Port_Frame_Polygons = 0;
+
+// Port debugging aid: REBEL_SCREENSHOT=<frame>:<file.tga> saves that frame's back buffer, so
+// rendering can be checked without screen-capture permissions.
+static void Port_Debug_Screenshot(DX_IDirect3DDevice *device) {
+  static int frame = 0;
+  static int target = -1;
+  static char path[512];
+  if (target == -1) {
+    target = -2;
+    const char *spec = getenv("REBEL_SCREENSHOT");
+    const char *colon = spec ? strchr(spec, ':') : NULL;
+    if (colon) {
+      target = atoi(spec);
+      lstrcpynA(path, colon + 1, sizeof(path));
+    }
+  }
+  ++frame;
+  unsigned draws = Port_Frame_Draws, polygons = Port_Frame_Polygons;
+  Port_Frame_Draws = Port_Frame_Polygons = 0;
+  if (target < 0 || frame != target) return;
+  fprintf(stderr, "[port] frame %d: %u draws, %u polygons\n", frame, draws, polygons);
+
+  DX_IDirect3DSurface *bb = NULL, *copy = NULL;
+  if (FAILED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb))) return;
+  D3DSURFACE_DESC desc;
+  bb->GetDesc(&desc);
+  if (SUCCEEDED(device->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format, D3DPOOL_SYSTEMMEM, &copy,
+                                                    NULL)) &&
+      SUCCEEDED(device->GetRenderTargetData(bb, copy))) {
+    D3DLOCKED_RECT lr;
+    if (SUCCEEDED(copy->LockRect(&lr, NULL, D3DLOCK_READONLY))) {
+      FILE *f = fopen(path, "wb");
+      if (f) {
+        unsigned char header[18] = {0};
+        header[2] = 2; // uncompressed true color
+        header[12] = desc.Width & 0xFF;
+        header[13] = (desc.Width >> 8) & 0xFF;
+        header[14] = desc.Height & 0xFF;
+        header[15] = (desc.Height >> 8) & 0xFF;
+        header[16] = 32;
+        header[17] = 0x28; // top-left origin, 8 alpha bits
+        fwrite(header, 1, sizeof(header), f);
+        for (UINT y = 0; y < desc.Height; ++y) {
+          unsigned char *row = (unsigned char *)lr.pBits + (size_t)y * lr.Pitch;
+          for (UINT x = 0; x < desc.Width; ++x) row[x * 4 + 3] = 0xFF; // X8R8G8B8: make opaque
+          fwrite(row, 4, desc.Width, f);
+        }
+        fclose(f);
+        fprintf(stderr, "[port] screenshot of frame %d saved to %s\n", frame, path);
+      }
+      copy->UnlockRect();
+    }
+  }
+  if (copy) copy->Release();
+  bb->Release();
+  if (getenv("REBEL_SCREENSHOT_EXIT")) {
+    fflush(NULL);
+    _exit(0); // REBEL_SCREENSHOT_EXIT: stop right after the capture (automated runs)
+  }
+}
+#endif
+
 void DX8Wrapper::End_Scene(bool flip_frames) {
   DX8_THREAD_ASSERT();
   DX8CALL(EndScene());
@@ -1479,6 +1614,9 @@ void DX8Wrapper::End_Scene(bool flip_frames) {
     HRESULT hr;
     {
       WWPROFILE("DX8Device::Present()");
+#ifndef _WIN32
+      Port_Debug_Screenshot(_Get_D3D_Device8());
+#endif
       hr = _Get_D3D_Device8()->Present(NULL, NULL, NULL, NULL);
     }
 
@@ -1789,7 +1927,7 @@ void DX8Wrapper::Draw(unsigned primitive_type, unsigned short start_index, unsig
 
 #ifdef MESH_RENDER_SNAPSHOT_ENABLED
   if (WW3D::Is_Snapshot_Activated()) {
-    unsigned long passes = 0;
+    DWORD passes = 0;
     SNAPSHOT_SAY(("ValidateDevice: "));
     HRESULT res = D3DDevice->ValidateDevice(&passes);
     switch (res) {
@@ -1838,6 +1976,10 @@ void DX8Wrapper::Draw(unsigned primitive_type, unsigned short start_index, unsig
 #endif // MESH_RENDER_SHAPSHOT_ENABLED
 
   SNAPSHOT_SAY(("DX8 - draw %d polygons (%d vertices)\n", polygon_count, vertex_count));
+#ifndef _WIN32
+  Port_Frame_Draws++;
+  Port_Frame_Polygons += polygon_count;
+#endif
 
   if (vertex_count < 3) {
     min_vertex_index = 0;

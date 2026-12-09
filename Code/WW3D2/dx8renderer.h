@@ -281,7 +281,7 @@ struct MeshRegKeyStruct {
 };
 
 template <> inline unsigned int HashTemplateKeyClass<MeshRegKeyStruct>::Get_Hash_Value(const MeshRegKeyStruct &k) {
-  unsigned int hval = (unsigned int)(k.Model) + (unsigned int)(k.UserLighting);
+  unsigned int hval = (unsigned int)(uintptr_t)(k.Model) + (unsigned int)(uintptr_t)(k.UserLighting);
   hval = hval + (hval >> 5) + (hval >> 10) + (hval >> 20);
   return hval;
 }

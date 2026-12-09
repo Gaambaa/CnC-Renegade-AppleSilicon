@@ -43,7 +43,7 @@
 #include "dynamesh.h"
 
 // sgc : wwlib and wwmath contain different rect.h files...
-#include "..\wwmath\rect.h"
+#include "../wwmath/rect.h"
 
 class Font3DInstanceClass;
 

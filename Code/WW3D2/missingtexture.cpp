@@ -53,7 +53,8 @@ DX_IDirect3DSurface *MissingTexture::_Create_Missing_Surface() {
 #else
   DX8CALL(CreateOffscreenPlainSurface(texture_surface_desc.Width, texture_surface_desc.Height,
                                       texture_surface_desc.Format, D3DPOOL_DEFAULT, &surface, NULL));
-  DX8CALL(StretchRect(texture_surface, NULL, surface, NULL, D3DTEXF_NONE));
+  // StretchRect needs a D3DPOOL_DEFAULT source; the missing texture is managed. Copy on the CPU.
+  DX8_ErrorCode(D3DXLoadSurfaceFromSurface(surface, NULL, NULL, texture_surface, NULL, NULL, D3DX_FILTER_NONE, 0));
 #endif
 
   texture_surface->Release();

@@ -16,7 +16,6 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <DirectXMath.h>
 #include "sortingrenderer.h"
 #include "dx8vertexbuffer.h"
 #include "dx8indexbuffer.h"
@@ -331,15 +330,10 @@ void SortingRendererClass::Insert_Triangles(const SphereClass &bounding_sphere, 
   Matrix4 mtx = state->sorting_state.world * state->sorting_state.view;
   Vector3 vec = state->bounding_sphere.Center;
 
-  DirectX::XMFLOAT4X4 dx_mtx(mtx[0].X, mtx[0].Y, mtx[0].Z, mtx[0].W, mtx[1].X, mtx[1].Y, mtx[1].Z, mtx[1].W, mtx[2].X,
-                             mtx[2].Y, mtx[2].Z, mtx[2].W, mtx[3].X, mtx[3].Y, mtx[3].Z, mtx[3].W);
-  DirectX::XMFLOAT3 dx_vec(vec.X, vec.Y, vec.Z);
-  DirectX::XMVECTOR transformed_vec =
-      DirectX::XMVector3Transform(DirectX::XMLoadFloat3(&dx_vec), DirectX::XMLoadFloat4x4(&dx_mtx));
-  DirectX::XMFLOAT4 out_transofrmed_vec;
-
-  DirectX::XMStoreFloat4(&out_transofrmed_vec, transformed_vec);
-  state->transformed_center = Vector3(out_transofrmed_vec.x, out_transofrmed_vec.y, out_transofrmed_vec.z);
+  // Row vector times matrix (what XMVector3Transform did): v.x*row0 + v.y*row1 + v.z*row2 + row3.
+  state->transformed_center = Vector3(vec.X * mtx[0].X + vec.Y * mtx[1].X + vec.Z * mtx[2].X + mtx[3].X,
+                                      vec.X * mtx[0].Y + vec.Y * mtx[1].Y + vec.Z * mtx[2].Y + mtx[3].Y,
+                                      vec.X * mtx[0].Z + vec.Y * mtx[1].Z + vec.Z * mtx[2].Z + mtx[3].Z);
 
   SortingNodeStruct *node = sorted_list.Head();
   while (node) {
@@ -512,16 +506,12 @@ void SortingRendererClass::Flush_Sorting_Pool() {
       src_verts += state->min_vertex_index;
 
       Matrix4 d3d_mtx = state->sorting_state.world * state->sorting_state.view;
-      DirectX::XMFLOAT4X4 dx_mtx(d3d_mtx[0].X, d3d_mtx[0].Y, d3d_mtx[0].Z, d3d_mtx[0].W, d3d_mtx[1].X, d3d_mtx[1].Y,
-                                 d3d_mtx[1].Z, d3d_mtx[1].W, d3d_mtx[2].X, d3d_mtx[2].Y, d3d_mtx[2].Z, d3d_mtx[2].W,
-                                 d3d_mtx[3].X, d3d_mtx[3].Y, d3d_mtx[3].Z, d3d_mtx[3].W);
-      DirectX::XMMATRIX transformed_vec = DirectX::XMLoadFloat4x4(&dx_mtx);
-      transformed_vec = DirectX::XMMatrixTranspose(transformed_vec);
-      DirectX::XMStoreFloat4x4(&dx_mtx, transformed_vec);
+      // Third row of the transposed matrix = the Z column of the original.
+      const float z_x = d3d_mtx[0].Z, z_y = d3d_mtx[1].Z, z_z = d3d_mtx[2].Z, z_w = d3d_mtx[3].Z;
 
       for (unsigned i = 0; i < state->vertex_count; ++i, ++src_verts) {
         vertex_z_array[i] =
-            (dx_mtx._31 * src_verts->x + dx_mtx._32 * src_verts->y + dx_mtx._33 * src_verts->z + dx_mtx._34);
+            (z_x * src_verts->x + z_y * src_verts->y + z_z * src_verts->z + z_w);
 
         //
         // If you have a crash in here and "dest_verts" points to illegal memory area,

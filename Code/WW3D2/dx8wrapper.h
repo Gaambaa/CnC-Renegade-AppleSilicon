@@ -455,6 +455,10 @@ protected:
                                 bool resize_window = false);
   static bool Set_Next_Render_Device(void);
   static bool Toggle_Windowed(void);
+#ifndef _WIN32
+  static void Port_Render_Device_Defaults(char *device, int device_len, int &width, int &height, int &depth,
+                                          int &windowed, int &texture_depth);
+#endif
 
   static int Get_Render_Device_Count(void);
   static int Get_Render_Device(void);
