@@ -28,11 +28,15 @@ typedef struct RebelWindowHooks {
   /* Cover the whole display (desktop fullscreen) or go back to a window. The client size the
      game sees does not change: the platform scales the picture and the mouse. */
   void (*set_fullscreen)(HWND hwnd, void *platform_window, int fullscreen);
+  /* The game reads the mouse itself (DirectInput, exclusive): while captured, hide the system
+     cursor and report unbounded relative motion. The game draws and clamps its own cursor. */
+  void (*set_mouse_captured)(int captured);
 } RebelWindowHooks;
 
 void Rebel_Set_Window_Hooks(const RebelWindowHooks *hooks);
 void *Rebel_Get_Platform_Window(HWND hwnd);
 void Rebel_Set_Window_Fullscreen(HWND hwnd, BOOL fullscreen);
+void Rebel_Set_Mouse_Captured(BOOL captured);
 /* Frames presented so far (the renderer counts them; debugging aids use them as a clock). */
 extern unsigned Rebel_Presented_Frames;
 

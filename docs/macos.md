@@ -155,6 +155,9 @@ build-macos/bin/RenegadeD --game-dir ~/Games/Renegade
 `--game-dir` is the folder that *contains* `data`, not `data` itself. You can set `REBEL_GAME_DIR`
 instead.
 
+- While the game is active it captures the mouse, as the original did: the Mac pointer is hidden,
+  the game draws its own cursor in menus, and mouse look has no window edges. **Cmd+Tab** switches
+  to another app and frees the pointer.
 - The game starts in fullscreen at your display's resolution. **Cmd+Enter** (or Alt+Enter)
   switches between fullscreen and a window. The window can be resized, and the picture scales to it.
 - Saved games go to `data/SAVE` inside the game folder, as on Windows.
@@ -191,7 +194,7 @@ instead.
 `REBEL_SCREENSHOT` takes several captures: `REBEL_SCREENSHOT=300:a.tga,900:b.tga`. With
 `REBEL_SCREENSHOT_EXIT=1` the game quits after the last one.
 
-Automated runs use relative mouse mode while the game window is active. Moving the mouse during a
+The game captures the mouse whenever its window is active, so moving the mouse during an automated
 run moves the in-game cursor.
 
 ## How the port works

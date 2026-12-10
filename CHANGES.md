@@ -24,6 +24,9 @@ Work in progress: a native build for macOS on Apple Silicon. See [docs/macos.md]
   optimised builds).
 * Fix: optimised builds with debug messages could not find the mission scripts library.
 * Fix: the default CMake module list on macOS did not include the game.
+* Fix: the mouse. The Mac pointer stayed visible and out of step with the game's cursor, and mouse
+  look stopped at the window edges. The game now captures the mouse while active, like the
+  original's exclusive DirectInput mouse.
 * Class objects passed to `...` (clang compiles them into a trap) are now a build error; the five
   that existed are fixed.
 

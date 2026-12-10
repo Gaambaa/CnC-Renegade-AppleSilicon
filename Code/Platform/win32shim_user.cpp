@@ -102,6 +102,10 @@ void Rebel_Set_Window_Fullscreen(HWND hwnd, BOOL fullscreen) {
   if (w && g_hooks.set_fullscreen) g_hooks.set_fullscreen(hwnd, w->platform, fullscreen);
 }
 
+void Rebel_Set_Mouse_Captured(BOOL captured) {
+  if (g_hooks.set_mouse_captured) g_hooks.set_mouse_captured(captured ? 1 : 0);
+}
+
 void Rebel_Post_Message(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
   PostMessageA(hwnd ? hwnd : g_main, msg, wparam, lparam);
 }

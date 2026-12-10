@@ -10,6 +10,8 @@
 #include <dinput.h>
 #include "debug.h"
 #include "timemgr.h"
+#include <windows.h>
+#include <rebel_window.h>
 
 #include <cstring>
 #include <mutex>
@@ -69,16 +71,34 @@ void DirectInput::Flush(void) {
   memset(DIJoystickButtons, 0, sizeof(DIJoystickButtons));
 }
 
+// Like the original's exclusive DirectInput mouse: while captured, the system cursor is hidden
+// and the game moves its own cursor from relative motion (no window edges in mouse-look).
 void DirectInput::Acquire(void) {
   if (!Captured) {
     Flush();
-    std::lock_guard<std::mutex> guard(g_lock);
-    g_events.clear();
+    {
+      std::lock_guard<std::mutex> guard(g_lock);
+      g_events.clear();
+    }
+    // Start the game's cursor where the system cursor is, as the original did.
+    POINT pos;
+    if (GetCursorPos(&pos)) {
+      CursorPos.X = (float)pos.x;
+      CursorPos.Y = (float)pos.y;
+    }
     Captured = true;
+    Rebel_Set_Mouse_Captured(TRUE);
   }
 }
 
-void DirectInput::Unacquire(void) { Captured = false; }
+void DirectInput::Unacquire(void) {
+  if (Captured) {
+    Captured = false;
+    Rebel_Set_Mouse_Captured(FALSE);
+    // Hand the system cursor back where the game's cursor was.
+    SetCursorPos((int)CursorPos.X, (int)CursorPos.Y);
+  }
+}
 
 void DirectInput::ReadKeyboard(void) {}
 void DirectInput::ReadMouse(void) {}

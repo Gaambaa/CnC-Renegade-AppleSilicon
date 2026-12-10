@@ -87,6 +87,27 @@ void Window_To_Game(SDL_WindowID id, float x, float y, int &gx, int &gy) {
   gy = std::clamp((int)std::lround(y), 0, std::max(0, l.h - 1));
 }
 
+// DirectInput has the mouse (see Hook_Set_Mouse_Captured): relative mode on the active window.
+bool g_mouse_captured = false;
+
+void Apply_Mouse_Capture() {
+  SDL_Window *window = g_focus_hwnd ? static_cast<SDL_Window *>(Rebel_Get_Platform_Window(g_focus_hwnd)) : nullptr;
+  if (window) SDL_SetWindowRelativeMouseMode(window, g_mouse_captured);
+}
+
+// Where the mouse is in game coordinates. While captured the system pointer is hidden and
+// does not move with the game's cursor, so the game's own cursor is the position.
+void Mouse_Game_Pos(SDL_WindowID id, float x, float y, int &gx, int &gy) {
+  if (g_mouse_captured) {
+    Vector3 pos;
+    DirectInput::Get_Cursor_Pos(&pos);
+    gx = (int)pos.X;
+    gy = (int)pos.Y;
+    return;
+  }
+  Window_To_Game(id, x, y, gx, gy);
+}
+
 // Windowed: the game's size, made smaller (same aspect) if it does not fit the display.
 void Fit_Window(SDL_Window *window, int w, int h) {
   if (!window || w <= 0 || h <= 0) return;
@@ -469,6 +490,7 @@ void Hook_Set_Fullscreen(HWND, void *pw, int fullscreen) {
 void Activate(HWND hwnd) {
   if (!hwnd) return;
   g_focus_hwnd = hwnd;
+  Apply_Mouse_Capture();
   Rebel_Post_Message(hwnd, WM_ACTIVATEAPP, TRUE, 0);
   Rebel_Post_Message(hwnd, WM_ACTIVATE, 1 /* WA_ACTIVE */, 0);
 }
@@ -596,7 +618,7 @@ void Hook_Pump() {
     case SDL_EVENT_TEXT_INPUT: Handle_Text(e.text); break;
     case SDL_EVENT_MOUSE_MOTION: {
       int x, y;
-      Window_To_Game(e.motion.windowID, e.motion.x, e.motion.y, x, y);
+      Mouse_Game_Pos(e.motion.windowID, e.motion.x, e.motion.y, x, y);
       Rebel_Set_Cursor_Client_Pos(x, y);
       Rebel_Post_Message(Hwnd_For(e.motion.windowID), WM_MOUSEMOVE, Mouse_Key_State(), MAKELPARAM(x, y));
       int dx = (int)std::lround(e.motion.xrel), dy = (int)std::lround(e.motion.yrel);
@@ -628,7 +650,7 @@ void Hook_Pump() {
       }
       if (index < 0) break;
       int x, y;
-      Window_To_Game(e.button.windowID, e.button.x, e.button.y, x, y);
+      Mouse_Game_Pos(e.button.windowID, e.button.x, e.button.y, x, y);
       Rebel_Set_Cursor_Client_Pos(x, y);
       Rebel_Set_Async_Key_State(vk, down);
       DirectInput::Port_Mouse_Button_Event(index, down);
@@ -642,7 +664,7 @@ void Hook_Pump() {
       if (!delta) break;
       DirectInput::Port_Mouse_Wheel_Event(delta);
       int x, y;
-      Window_To_Game(e.wheel.windowID, e.wheel.mouse_x, e.wheel.mouse_y, x, y);
+      Mouse_Game_Pos(e.wheel.windowID, e.wheel.mouse_x, e.wheel.mouse_y, x, y);
       Rebel_Post_Message(Hwnd_For(e.wheel.windowID), WM_MOUSEWHEEL,
                          MAKEWPARAM((WORD)Mouse_Key_State(), (WORD)(short)delta), MAKELPARAM(x, y));
       break;
@@ -662,15 +684,17 @@ void Hook_Warp_Cursor(HWND, void *pw, int x, int y) {
 }
 
 void Hook_Show_Cursor(int visible) {
-  // A hidden cursor means mouse-look: keep the pointer captured and report raw motion.
-  SDL_Window *focus = SDL_GetKeyboardFocus();
   if (visible) {
     SDL_ShowCursor();
-    if (focus) SDL_SetWindowRelativeMouseMode(focus, false);
   } else {
     SDL_HideCursor();
-    if (focus) SDL_SetWindowRelativeMouseMode(focus, true);
   }
+}
+
+void Hook_Set_Mouse_Captured(int captured) {
+  if (g_mouse_captured != (captured != 0)) std::fprintf(stderr, "[sdl] mouse %s\n", captured ? "captured" : "released");
+  g_mouse_captured = captured != 0;
+  Apply_Mouse_Capture();
 }
 
 void Hook_Get_Display_Size(int *width, int *height) {
@@ -836,7 +860,7 @@ int main(int argc, char **argv) {
   static const RebelWindowHooks hooks = {Hook_Create,       Hook_Destroy,     Hook_Set_Client_Size,
                                          Hook_Show,         Hook_Pump,        Hook_Warp_Cursor,
                                          Hook_Show_Cursor,  Hook_Get_Display_Size, Hook_Set_Gamma_Ramp,
-                                         Hook_Set_Fullscreen};
+                                         Hook_Set_Fullscreen, Hook_Set_Mouse_Captured};
   Rebel_Set_Window_Hooks(&hooks);
 
   std::vector<char> cmd(command_line.begin(), command_line.end());
