@@ -27,6 +27,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -34,6 +35,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 #ifdef __APPLE__
@@ -318,6 +320,75 @@ PcmPtr Decode_Image(const void *image, size_t size, const char *name_hint) {
 #endif
   Set_Error("Unsupported sound format (%s)", name_hint ? name_hint : "memory image");
   return nullptr;
+}
+
+// Sound effects arrive as whole in-memory files that WWAudio keeps cached, and every play of a
+// sound sets the file on a sample handle again. Miles decoded those lazily while mixing; this
+// shim decodes up front, so without a cache every gunshot or footstep re-decoded its file on the
+// game thread and the frame hitched. Decoded sounds are immutable once complete and are shared
+// by every voice that plays them. Entries are keyed by the image address and checked against a
+// signature of its bytes, since a freed buffer's address can be reused for a different file.
+struct DecodeCacheEntry {
+  size_t size = 0;
+  uint64_t signature = 0;
+  PcmPtr pcm;
+  size_t bytes = 0;
+  uint64_t last_use = 0;
+};
+constexpr size_t kDecodeCacheBytes = size_t(256) << 20;
+std::mutex g_decode_cache_lock;
+std::unordered_map<const void *, DecodeCacheEntry> g_decode_cache;
+size_t g_decode_cache_total = 0;
+uint64_t g_decode_cache_tick = 0;
+
+uint64_t Image_Signature(const U8 *p, size_t size) {
+  uint64_t h = 1469598103934665603ull ^ size;
+  auto mix = [&h](U8 b) { h = (h ^ b) * 1099511628211ull; };
+  size_t head = std::min<size_t>(size, 512);
+  for (size_t i = 0; i < head; ++i) mix(p[i]);
+  for (size_t i = size > 512 ? size - 512 : head; i < size; ++i) mix(p[i]);
+  if (size > 1024) {
+    size_t step = (size - 1024) / 256 + 1;
+    for (size_t i = 512; i < size - 512; i += step) mix(p[i]);
+  }
+  return h;
+}
+
+PcmPtr Decode_Image_Cached(const void *image, size_t size, const char *name_hint) {
+  const U8 *p = static_cast<const U8 *>(image);
+  if (size == (size_t)-1) {
+    if (std::memcmp(p, "RIFF", 4) != 0) return Decode_Image(image, size, name_hint);
+    size = (size_t)Le32(p + 4) + 8;
+  }
+  uint64_t signature = Image_Signature(p, size);
+  {
+    std::lock_guard<std::mutex> guard(g_decode_cache_lock);
+    auto it = g_decode_cache.find(image);
+    if (it != g_decode_cache.end() && it->second.size == size && it->second.signature == signature) {
+      it->second.last_use = ++g_decode_cache_tick;
+      return it->second.pcm;
+    }
+  }
+  PcmPtr pcm = Decode_Image(image, size, name_hint);
+  if (!pcm) return pcm;
+  std::lock_guard<std::mutex> guard(g_decode_cache_lock);
+  DecodeCacheEntry &e = g_decode_cache[image];
+  g_decode_cache_total -= e.bytes;
+  e.size = size;
+  e.signature = signature;
+  e.pcm = pcm;
+  e.bytes = pcm->blocks.size() * kBlockFrames * (size_t)pcm->channels * sizeof(float);
+  e.last_use = ++g_decode_cache_tick;
+  g_decode_cache_total += e.bytes;
+  while (g_decode_cache_total > kDecodeCacheBytes && g_decode_cache.size() > 1) {
+    auto oldest = g_decode_cache.end();
+    for (auto i = g_decode_cache.begin(); i != g_decode_cache.end(); ++i)
+      if (i->first != image && (oldest == g_decode_cache.end() || i->second.last_use < oldest->second.last_use)) oldest = i;
+    if (oldest == g_decode_cache.end()) break;
+    g_decode_cache_total -= oldest->second.bytes;
+    g_decode_cache.erase(oldest); // voices still playing it keep their own reference
+  }
+  return pcm;
 }
 
 /* ================================================================ voices and mixer */
@@ -613,7 +684,7 @@ void AIL_init_sample(HSAMPLE s) {
 }
 S32 AIL_set_named_sample_file(HSAMPLE s, C8 const *name, void const *image, U32 size, S32) {
   if (!s || !image) return 0;
-  PcmPtr pcm = Decode_Image(image, size, name); // outside the lock: may take a while
+  PcmPtr pcm = Decode_Image_Cached(image, size, name); // outside the lock: may take a while
   std::lock_guard<std::recursive_mutex> guard(g_lock);
   s->voice.pcm = pcm;
   s->voice.pos = 0;
@@ -814,7 +885,7 @@ void AIL_release_3D_sample_handle(H3DSAMPLE o) {
 }
 U32 AIL_set_3D_sample_file(H3DSAMPLE o, void const *image) {
   if (!o || !image) return 0;
-  PcmPtr pcm = Decode_Image(image, (size_t)-1, "3d.wav");
+  PcmPtr pcm = Decode_Image_Cached(image, (size_t)-1, "3d.wav");
   std::lock_guard<std::recursive_mutex> guard(g_lock);
   o->voice.pcm = pcm;
   o->voice.pos = 0;
