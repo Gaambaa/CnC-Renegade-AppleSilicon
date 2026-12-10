@@ -200,12 +200,17 @@ uintptr_t _beginthread(void(__cdecl *start)(void *), unsigned, void *arg) {
     void (*fn)(void *);
     void *arg;
   };
+  // Return a real thread handle: callers wait on it (WWAudio's delayed-release thread at
+  // shutdown), and the old placeholder value 1 crashed WaitForSingleObject. Windows closes
+  // this handle by itself when the thread ends; here it is simply never freed.
   auto *ctx = new Ctx{start, arg};
-  std::thread([ctx] {
-    ctx->fn(ctx->arg);
-    delete ctx;
-  }).detach();
-  return 1;
+  DWORD (*trampoline)(void *) = [](void *p) -> DWORD {
+    auto *c = static_cast<Ctx *>(p);
+    c->fn(c->arg);
+    delete c;
+    return 0;
+  };
+  return reinterpret_cast<uintptr_t>(start_thread(trampoline, ctx, nullptr));
 }
 
 uintptr_t _beginthreadex(void *, unsigned, unsigned (*start)(void *), void *arg, unsigned flags, unsigned *thread_id) {
