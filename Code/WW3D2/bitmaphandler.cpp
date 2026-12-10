@@ -154,9 +154,13 @@ void BitmapHandlerClass::Copy_Image(unsigned char *dest_surface, unsigned dest_s
         unsigned pixel10;
         unsigned pixel1M;
 
+        // At the row ends use the pixel itself: the original read one pixel before the image
+        // (and one after it), which Windows heaps tolerated but macOS guard pages do not.
+        unsigned char *src_ptr_right = (x + 1 < dest_surface_width) ? src_ptr_mid + src_bpp : src_ptr_mid;
+        unsigned char *src_ptr_left = (x > 0) ? src_ptr_mid - src_bpp : src_ptr_mid;
         Read_B8G8R8A8(pixel00, src_ptr_mid, src_surface_format, NULL, 0);
-        Read_B8G8R8A8(pixel01, src_ptr_mid + src_bpp, src_surface_format, NULL, 0);
-        Read_B8G8R8A8(pixelM1, src_ptr_mid - src_bpp, src_surface_format, NULL, 0);
+        Read_B8G8R8A8(pixel01, src_ptr_right, src_surface_format, NULL, 0);
+        Read_B8G8R8A8(pixelM1, src_ptr_left, src_surface_format, NULL, 0);
         Read_B8G8R8A8(pixel10, src_ptr_prev_line, src_surface_format, NULL, 0);
         Read_B8G8R8A8(pixel1M, src_ptr_next_line, src_surface_format, NULL, 0);
 
