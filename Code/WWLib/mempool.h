@@ -248,12 +248,16 @@ template <class T, int BLOCK_SIZE> T *ObjectPoolClass<T, BLOCK_SIZE>::Allocate_O
 
     // No free objects, allocate another block
     uint32 *tmp_block_head = BlockListHead;
-    BlockListHead = (uint32 *)::operator new(sizeof(T) * BLOCK_SIZE + sizeof(uint32 *));
+    // The block starts with the link to the previous block. The objects follow a header big
+    // enough for that pointer and aligned for T: the original put them at BlockListHead + 1
+    // (4 bytes in), which on 64-bit overlapped the link and broke it.
+    constexpr size_t header = alignof(T) > sizeof(void *) ? alignof(T) : sizeof(void *);
+    BlockListHead = (uint32 *)::operator new(sizeof(T) * BLOCK_SIZE + header);
     // Link this block into the block list
     *(void **)BlockListHead = tmp_block_head;
 
     // Link the objects in the block into the free object list
-    FreeListHead = (T *)(BlockListHead + 1);
+    FreeListHead = (T *)((char *)BlockListHead + header);
     for (int i = 0; i < BLOCK_SIZE; i++) {
       *(T **)(&(FreeListHead[i])) = &(FreeListHead[i + 1]); // link up the elements
     }
