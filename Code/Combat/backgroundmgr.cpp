@@ -1459,7 +1459,9 @@ void SkyGlowClass::Configure() {
     if (z < MinZ) {
       gradient = 1.0f;
     } else {
-      gradient = 1.0f - (z * oomaxz);
+      // The top row sits at MaxZ, and rounding can put z a hair above it: keep the gradient
+      // from going negative, which made a negative colour (and an assert per vertex).
+      gradient = WWMath::Max(0.0f, 1.0f - (z * oomaxz));
     }
 
     DiffuseArray[v] = DX8Wrapper::Convert_Color(HorizonColor * (dotproduct * gradient), 1.0f);

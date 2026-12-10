@@ -37,6 +37,9 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <algorithm>
+#include <mutex>
+#include <string>
+#include <unordered_map>
 #include <filesystem>
 #include <intrin.h>
 
@@ -244,6 +247,24 @@ void Commando_Assert_Handler(const char *message) {
     //
     return;
   }
+
+#ifndef _WIN32
+  // The same assert can fire every frame. Report each one once: the history file, the
+  // registry write and the symbolised call stack below cost milliseconds each and made the
+  // game hitch. Later repeats are only counted in the debug log.
+  {
+    static std::mutex seen_lock;
+    static std::unordered_map<std::string, unsigned> seen;
+    std::lock_guard<std::mutex> guard(seen_lock);
+    unsigned &count = seen[message];
+    if (++count > 1) {
+      if ((count & (count - 1)) == 0) {
+        WWDEBUG_SAY(("Assert repeated %u times: %s\n", count, message));
+      }
+      return;
+    }
+  }
+#endif
 
   //
   // TSS092601
