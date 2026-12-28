@@ -802,12 +802,12 @@ void GenericDataSafeClass::Swap_Entries(DataSafeEntryClass *first, DataSafeEntry
     if (size == 4) {
 
       /*
-      ** Convert to long pointers to make it easy to read.
+      ** Convert to int pointers to make it easy to read (long is 8 bytes on 64-bit Macs).
       */
-      long *p1 = (long *)first_data;
-      long *p2 = (long *)second_data;
+      int *p1 = (int *)first_data;
+      int *p2 = (int *)second_data;
 
-      long temp = *p1;
+      int temp = *p1;
       *p1 = *p2;
       *p2 = temp;
 

@@ -142,6 +142,7 @@
 #include <assert.h>
 #include <malloc.h>
 #include <memory.h>
+#include <stdlib.h>
 #include <windows.h>
 #endif //_ALWAYS_H
 
@@ -1211,7 +1212,7 @@ template <class T> DataSafeClass<T>::DataSafeClass(T *, int slopcount) {
     ** will be freed when it goes out of scope but the destructor for 'T' won't be called.
     */
     void *stackmem = _alloca(sizeof(T));
-    T *slop_ptr = new (stackmem) T;
+    T *slop_ptr = new (stackmem) T();
     Add_Entry(*slop_ptr, true);
   }
 }
@@ -1456,8 +1457,13 @@ template <class T> DataSafeHandleClass DataSafeClass<T>::Add_Entry(T &value, boo
             entry_ptr->IsSlop = true;
 
             /*
-            ** Encrypt the garbage data in the uninitialized memory we just allocated for the
-            ** object. It has to be encrypted to keep the CRC right.
+            ** Fill the slop with random data first: reading uninitialized memory is undefined, and
+            ** optimized clang builds end up with a checksum that doesn't match the stored bytes.
+            */
+            memset(&((DataSafeEntryDataClass<T> *)entry_ptr)->Data, rand() & 0xFF, sizeof(T));
+
+            /*
+            ** Encrypt the garbage data. It has to be encrypted to keep the CRC right.
             */
             Encrypt(&((DataSafeEntryDataClass<T> *)entry_ptr)->Data, sizeof(T), SimpleKey, true);
 
@@ -1789,19 +1795,13 @@ template <class T> inline SafeDataClass<T>::SafeDataClass(T data) {
 // #pragma warning(disable : 4700)
 template <class T> SafeDataClass<T>::SafeDataClass(void) {
   /*
-  ** The data here isn't initialised since no default value was provided. I have to provide *some* sort of
-  ** init though as the bloody compiler won't let me turn off the 'local variable 'data' used without having been
-  *initialized'
-  ** message. Grrrr.
+  ** No default value was provided, so value-initialize the data: Add_Entry encrypts it and adds it to the checksum.
   **
-  ** Allocating the memory on the stack then doing an in place new seems to mollify the compiler so we don't get the
-  *warning
-  ** and it does much the same thing as just declaring 'T data'. It also has the benefit that the destructor won't be
-  *called
+  ** Allocating the memory on the stack then doing an in place new has the benefit that the destructor won't be called
   ** for the slop object when we exit this function but the memory will be freed.
   */
   void *stackmem = _alloca(sizeof(T));
-  T *data = new (stackmem) T;
+  T *data = new (stackmem) T();
 
   /*
   ** Add the entry to the data safe and note the handle.
